@@ -1,1 +1,20 @@
-<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ОСУО</title><link rel="stylesheet" href="style.css?v=98"><script src="https://telegram.org/js/telegram-web-app.js?v=981"></script><script src="config.js?v=981" defer></script><script src="icons.js?v=98" defer></script><script src="app.js?v=981" defer></script></head><body><div class="app"><aside id="side"></aside><main id="main"><div class="top"><div class="logo">ОСУО<small>ОНЛАЙН-СИСТЕМА<br>УПРАВЛІННЯ ОСВІТОЮ</small></div></div><h1>Вітаємо в ОСУО</h1><div class="hero"><h2>Онлайн-система управління освітою</h2><p>Завантаження інтерфейсу…</p></div><noscript>Увімкніть JavaScript для роботи з ОСУО.</noscript></main></div><div id="toast" class="toast" role="status" hidden></div></body></html>
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ОСУО · 98.2</title><link rel="stylesheet" href="style.css?v=98">
+<script>
+window.OSUO_BOOT_READY=false;
+window.OSUO_BOOT_ERROR=function(message){
+ if(window.OSUO_BOOT_READY)return;
+ var status=document.getElementById('boot-status'), retry=document.getElementById('boot-retry');
+ if(status)status.textContent=message;
+ if(retry)retry.hidden=false;
+};
+window.addEventListener('error',function(e){
+ if(window.OSUO_BOOT_READY)return;
+ if(e.target && e.target.id==='osuo-main-script')window.OSUO_BOOT_ERROR('Не вдалося завантажити app-98.2.js. Перевірте наявність файла в GitHub.');
+ else if(e.message)window.OSUO_BOOT_ERROR('Помилка JavaScript: '+e.message);
+},true);
+window.setTimeout(function(){window.OSUO_BOOT_ERROR('Інтерфейс не запустився. Перевірте, чи опубліковано app-98.2.js, та повторіть завантаження.');},15000);
+</script>
+<script async src="https://telegram.org/js/telegram-web-app.js" onload="window.dispatchEvent(new Event('osuo-telegram-ready'))"></script>
+<script defer id="osuo-main-script" src="app-98.2.js"></script>
+</head><body><div class="app"><aside id="side"></aside><main id="main"><div class="top"><div class="logo">ОСУО<small>ОНЛАЙН-СИСТЕМА<br>УПРАВЛІННЯ ОСВІТОЮ</small></div></div><h1>Вітаємо в ОСУО</h1><div class="hero"><h2>Онлайн-система управління освітою</h2><p id="boot-status" role="status" aria-live="polite">Завантаження інтерфейсу…</p><button id="boot-retry" type="button" class="primary" hidden onclick="location.reload()">Повторити завантаження</button><p class="fineprint">Версія 98.2</p></div><noscript>Увімкніть JavaScript для роботи з ОСУО.</noscript></main></div><div id="toast" class="toast" role="status" hidden></div></body></html>
