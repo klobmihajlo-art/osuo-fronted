@@ -1,1 +1,22 @@
-<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ОСУО 1.0</title><link rel="stylesheet" href="style.css?v=9901"><script src="https://telegram.org/js/telegram-web-app.js"></script><script src="config.js?v=9901" defer></script><script src="icons.js?v=9901" defer></script><script src="app.js?v=9901" defer></script></head><body><div class="app"><aside id="side"></aside><main id="main"><h1>ОСУО</h1><p>Завантаження...</p></main><nav id="bottom99" class="bottom" aria-label="Основна навігація"></nav></div><div id="toast" class="toast" role="status" hidden></div></body></html>
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ОСУО 1.0</title>
+<link rel="stylesheet" href="./style.css?v=991">
+<script>
+(function(){
+ function fail(message){if(document.documentElement.dataset.osuoReady==='true')return;var t=document.getElementById('boot-status');if(t)t.textContent=message;var b=document.getElementById('boot-retry');if(b)b.hidden=false;}
+ window.addEventListener('error',function(e){if(e.target && e.target.id==='osuo-app')fail('Не завантажено app-99.1.js. Перевірте наявність файла у GitHub Pages.');else if(e.message)fail('Помилка запуску: '+e.message);},true);
+ window.addEventListener('unhandledrejection',function(e){fail('Помилка запуску: '+String(e.reason && e.reason.message || e.reason));});
+ window.setTimeout(function(){fail('Інтерфейс не запустився. Перевірте публікацію GitHub Pages або повторіть завантаження.');},15000);
+})();
+</script>
+<script id="telegram-sdk" src="https://telegram.org/js/telegram-web-app.js" async></script>
+<script id="osuo-app" src="./app-99.1.js" defer></script>
+</head>
+<body>
+<div class="app"><aside id="side"></aside><main id="main"><h1>ОСУО</h1><p id="boot-status" role="status">Завантаження інтерфейсу… · 99.1</p><button id="boot-retry" type="button" class="secondary" hidden onclick="location.reload()">Повторити завантаження</button></main><nav id="bottom99" class="bottom" aria-label="Основна навігація"></nav></div>
+<div id="toast" class="toast" role="status" hidden></div>
+</body></html>
