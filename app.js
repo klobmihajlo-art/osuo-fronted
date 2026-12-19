@@ -21,15 +21,16 @@ const allowed=p=>user?.role==='head'||(['deputy','admin'].includes(user?.role)&&
 const delegatedPages={seals:'seals.view',users:'users.view',schools:'schools.view',documents:'documents.view',documentArchive:'documents.view',audit:'audit.view',licenses:'licenses.view',templates:'templates.view',sync:'sync.view',sign:'documents.view'};
 const deputyPages=()=>[...Object.keys(delegatedPages).filter(k=>allowed(delegatedPages[k])),'announcements','appearance','credential','customModules'];
 const active=new Set(['credential','customModules','seals','users','roles','mySchool','deputies','permissions','schools','documents','documentArchive','audit','system','integrations','sync','drive','verify','profile','home','services','search','licenses','templates','announcements','appearance','sign']);
-async function api(path,body,timeoutMs=90000){
+async function api(path,body,timeoutMs=90000,proof111=''){
  const ctl=new AbortController(),timer=timeoutMs?setTimeout(()=>ctl.abort(),timeoutMs):null;
  try{
-  const r=await fetch(apiBase+'/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',signal:ctl.signal});
+  const r=await fetch(apiBase+'/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(proof111?{'X-OSUO-Confirmation':proof111}:{}),...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',signal:ctl.signal});
   const contentType=r.headers.get('content-type')||'';
-  if(r.status===429&&path!=='hub/unlock')throw Error('Сервер тимчасово обмежує запити (HTTP 429). Повторіть після завершення обмеження.');
+  if(r.status===429&&path!=='hub/unlock'&&!path.startsWith('mobile/'))throw Error('Сервер тимчасово обмежує запити (HTTP 429). Повторіть після завершення обмеження.');
   if(!contentType.toLowerCase().includes('json'))throw Error('API ОСУО повернув не JSON (HTTP '+r.status+'). Можливо, Render ще запускається. Перевірте стан сервера та повторіть вхід.');
   const data=await r.json().catch(()=>null);
-  if((r.status===401||(r.status===403&&path.startsWith('credential')&&['Обліковий запис заблоковано','Доступ не надано'].includes(data?.detail)))&&token){token='';user=null;reset110();grants=[];page='home';frame(header('Сеанс завершено')+btn('Увійти через Telegram','login'));throw Error('Увійдіть повторно');}
+  if(r.status===428&&data?.detail?.type==='passkey'&&!proof111){clearTimeout(timer);return step111(data.detail,path,body,timeoutMs)}
+  if((r.status===401||(r.status===403&&path.startsWith('credential')&&['Обліковий запис заблоковано','Доступ не надано'].includes(data?.detail)))&&token){token='';user=null;reset110();grants=[];page='home';intro111('start','Сеанс завершено. Увійдіть ще раз.');throw Error('Увійдіть повторно');}
   if(!r.ok||data===null)throw Error(typeof data?.detail==='string'?data.detail:'Сервер повернув HTTP '+r.status+'. Спробуйте пізніше.');
   return data;
  }catch(e){if(e.name==='AbortError')throw Error('Сервер не відповів вчасно. Повторіть вхід.');if(e instanceof TypeError)throw Error('Не вдалося підключитися до сервера ОСУО. Перевірте мережу та налаштування CORS.');throw e;}
@@ -51,7 +52,7 @@ const bottomLabels={home:'Головна',services:'Сервіси',documents:'�
 function navKeys(){return user?.verified&&(user.role==='head'||allowed('documents.view'))?bottomKeys:['home','services','verify','profile'];}
 function navActive(keys){if(page==='credential')return 'profile';if(keys.includes(page))return page;if(page==='sign'||page==='documentArchive'||page==='new-document'||page.startsWith('doc:'))return keys.includes('documents')?'documents':'services';return 'services';}
 function updateBottom(){const n=$('bottom99');if(!n)return;const keys=navKeys(),signature=keys.join(',');if(n.dataset.keys!==signature){n.innerHTML='<div class="nav-pill99" aria-hidden="true"></div>'+keys.map(k=>`<button type="button" class="nav-item" data-go="${k}">${icon(modules[k][1])}<span>${bottomLabels[k]}</span></button>`).join('');n.dataset.keys=signature;}n.style.setProperty('--nav-count',keys.length);const a=navActive(keys);n.style.setProperty('--nav-index',keys.indexOf(a));n.querySelectorAll('button').forEach(b=>{const on=b.dataset.go===a;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
-function frame(html){releaseHolder101();const side=logo+'<p class="fineprint">Версія 110 · незалежна недержавна система</p>'+['home','services','profile','verify',...(user?.verified?allowed110():[])].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).filter(noCustom110).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().filter(noCustom110).map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).filter(noCustom110).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
+function frame(html){document.body.classList.remove('signedOut111');releaseHolder101();const side=logo+'<p class="fineprint">Версія 111 · незалежна недержавна система</p>'+['home','services','profile','verify',...(user?.verified?allowed110():[])].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).filter(noCustom110).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().filter(noCustom110).map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).filter(noCustom110).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
  if(!$('content99'))$('main').innerHTML=`<div class="top">${logo}${btn('Профіль','profile','secondary')}</div><div id="content99"></div><footer>ОСУО · Незалежна недержавна система</footer>`;
  $('content99').innerHTML=html;updateBottom();}
 let lastMe=0, uiBusy=false;
@@ -60,8 +61,8 @@ async function navigate99(k){const before=page;if(k==='work'||k==='admin'){mode=
  try{if(token&&Date.now()-lastMe>60000){user=await api('me');lastMe=Date.now();}if(page!==expected)return;await render();}catch(e){if(page===expected)frame(header(title)+'<div class="notice">'+E(e.message)+'</div>'+btn('Повторити',expected)+btn('Головна','home','secondary'));throw e;}}
 async function render(){
  if(locked110){loginPin110();return}
- if(page==='verify'){renderVerify100();return;}
- if(!user){frame(header('Вітаємо в ОСУО','Увійдіть через Telegram Mini App')+'<div class="hero"><h2>Онлайн-система управління освітою</h2><p>Для доступу до реєстрів потрібен підтверджений обліковий запис.</p>'+btn('Увійти через Telegram','login')+'</div>'+btn('Перевірити документ','verify','secondary'));return;}
+ if(page==='verify'){renderVerify100();if(!user)$('content99').insertAdjacentHTML('afterbegin',btn('До входу','home','secondary'));return;}
+ if(!user){intro111();return;}
  if(!user.verified){frame(header('Підтвердження пошти')+form('email',field('email','Електронна пошта','email'),'Надіслати код')+form('confirm',field('code','Шестизначний код'),'Підтвердити'));return;}
  if(await render110()||await render100())return;
  if(page==='profile'){frame(header('Особистий кабінет')+'<div class="panel">'+kv('Ім’я',user.name)+kv('Telegram ID',user.telegram_id)+kv('Пошта',user.email)+kv('Роль',roleLabel(user.role))+(credentialAllowed100()?btn('Моє посвідчення','credential'): '')+btn('Безпека','security','secondary')+btn('Вийти','logout','secondary')+'</div>');return;}
@@ -125,8 +126,8 @@ function search(){let q=$('query').value.toLowerCase();$('results').innerHTML=[.
 async function autoSync(){if(user?.role!=='head'||!user.verified)return;try{await api('integrations/mco/sync-next',{});}catch(e){console.info('Синхронізація відкладена');}}
 let loginBusy=false;
 async function login(){if(loginBusy||token)return;loginBusy=true;try{const tg=window.Telegram?.WebApp; if(!tg?.initData)throw Error('Відкрийте застосунок через бота Telegram.');let r=await api('auth/telegram',{init_data:tg.initData});token=r.token;if(r.pin_required){locked110=true;loginPin110();return}user=r.user;lastMe=Date.now();page='home';tg.ready();await render();if(user.verified){const session=token;void api('appearance').then(r=>{if(token===session)applyTheme(r.theme)}).catch(()=>{});}void autoSync();}finally{loginBusy=false;}}
-document.addEventListener('click',async e=>{let b=e.target.closest('[data-go]');if(!b||uiBusy||b.disabled)return;uiBusy=true;try{let k=b.dataset.go;if(await click110(k)||await click100(k))return;if(k.startsWith('preview-copy:')){await showDocumentPreview(k.slice(13),true);return;}if(k.startsWith('document-sync:')){const id=k.slice(14),currentPage=page;b.disabled=true;try{const rows=await api('documents/'+encodeURIComponent(id)+'/mco-requests');for(const r of rows){await api('integrations/mco/sync/'+encodeURIComponent(r.id),{});}const latest=await api('documents/'+encodeURIComponent(id)+'/mco-requests');if(page!==currentPage)return;await render();if(latest.length&&latest.every(r=>r.remote_status==='signed'&&Number(r.signature_valid)===1)&&docs.some(d=>d.id===id&&!d.archived_at)){await api('documents/'+encodeURIComponent(id)+'/signature-copy',{});tell('Підписи підтверджено. Копію з QR МЦО збережено на Google Диску');if(page===currentPage){await render();await showDocumentPreview(id,true);}}else tell('Статус підписів МЦО оновлено');}finally{b.disabled=false;}return;}if(k.startsWith('signature-copy:')){const id=k.slice(15),currentPage=page;b.disabled=true;try{await api('documents/'+encodeURIComponent(id)+'/signature-copy',{});tell('Копія з QR МЦО збережена у Google Drive');if(page===currentPage){await render();await showDocumentPreview(id,true);}}finally{b.disabled=false;}return;}if(k.startsWith('preview-document:')){await showDocumentPreview(k.slice(17));return;}if(await registryClick(k,b))return;if(k==='login')return await login();if(k.startsWith('doc-manage:')){const [,action,id]=k.split(':');if(!['archive','restore','delete'].includes(action)||!id)return;const doc=docs.find(x=>x.id===id);if(!doc)return;const prompts={delete:'Назавжди видалити чернетку з реєстру ОСУО? PDF на Google Drive залишиться.',archive:'Перемістити документ до архіву? Це НЕ скасує запити або підписи МЦО.',restore:'Повернути документ у реєстр? Підготовлені запити знову зможуть надсилатися.'};if(!confirm(prompts[action]))return;b.disabled=true;try{await api('documents/'+encodeURIComponent(id)+'/manage',{action});page=action==='archive'||(action==='delete'&&doc.archived_at)?'documentArchive':'documents';tell(action==='delete'?'Чернетку видалено':action==='archive'?'Документ архівовано':'Документ відновлено');await render();}finally{b.disabled=false;}return;}if(k==='pick-drive'||k.startsWith('pick-existing:')){b.disabled=true;try{await googlePicker(k.startsWith('pick-existing:')?k.slice(14):null);}finally{b.disabled=false;}return;}if(k==='insert-field'){const t=document.querySelector('[data-form="template"] textarea');const name=prompt('Назва поля (літери, цифри, підкреслення)');if(name===null)return;if(!/^[A-Za-zА-Яа-яІіЇїЄєҐґ0-9_]{1,50}$/.test(name))throw Error('Некоректна назва поля');t.setRangeText('{{'+name+'}}',t.selectionStart,t.selectionEnd,'end');templatePreview();t.focus();return;}if(k.startsWith('freeze:')){b.disabled=true;try{const r=await api('documents/'+encodeURIComponent(k.slice(7))+'/freeze',{});tell('SHA-256 зафіксовано: '+r.document_hash.slice(0,12)+'…');}finally{b.disabled=false;}return;}if(k==='sync-next'){b.disabled=true;try{const r=await api('integrations/mco/sync-next',{});tell(r.updated?'Один запит оновлено':'Немає запитів або ще діє пауза');await render();}finally{b.disabled=false;}return;}if(k.startsWith('template-archive:')||k.startsWith('announcement-archive:')){if(!confirm('Архівувати запис?'))return;const [kind,id]=k.split(':');await api((kind==='template-archive'?'templates/':'announcements/')+encodeURIComponent(id)+'/archive',{});await render();return;}if(k==='google-connect'){b.disabled=true;try{const r=await api('google/start',{});const url=new URL(r.url);if(url.origin!=='https://accounts.google.com')throw Error('Неприпустима адреса Google');if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url.href);else location.assign(url.href);tell('Після згоди в Google поверніться сюди та оновіть статус.');}finally{b.disabled=false;}return;}if(k==='google-disconnect'){if(!confirm('Відключити Google Диск від ОСУО?'))return;b.disabled=true;try{const r=await api('google/disconnect',{});tell(r.revoked?'Доступ відкликано':'Зв’язок видалено. За потреби відкличте доступ у налаштуваннях Google.');await render();}finally{b.disabled=false;}return;}if(k.startsWith('mco-sync:')){b.disabled=true;try{await api('integrations/mco/sync/'+encodeURIComponent(k.slice(9)),{});tell('Статус МЦО оновлено');await render();}finally{b.disabled=false;}return;}if(k==='mco-check'){b.disabled=true;const out=$('mco-result');out.textContent='Перевірка API. Якщо сервер запускається, відповідь може бути довшою…';try{const r=await api('integrations/mco/health');out.textContent=mcoHealthLabel(r);}catch(err){out.textContent=err.message;}finally{b.disabled=false;}return;}if(k.startsWith('revoke:')){if(!confirm('Відкликати посаду та всі делеговані повноваження?'))return;await api('access/deputies/'+encodeURIComponent(k.slice(7))+'/revoke',{});tell('Доступ відкликано');await render();return;}if(k==='logout'){await api('auth/logout',{});token='';user=null;reset110();grants=[];lastMe=0;applyTheme('original');page='home';await render();}else await navigate99(k);}catch(e){tell(e.message)}finally{uiBusy=false;}});
-document.addEventListener('submit',async e=>{let f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();if(uiBusy)return;uiBusy=true;let b=f.querySelector('button[type=submit]');b=e.submitter||b;b.disabled=true;try{let d=Object.fromEntries(new FormData(f));if(await submit110(f.dataset.form,d,e)||await submit100(f.dataset.form,d))return;if(f.dataset.form==='role-change'){await submitRole(d);return;}if(await registrySubmit(f.dataset.form,d))return;if(f.dataset.form.startsWith('license-state:')){if(d.state==='annulled'&&!confirm('Анулювати внутрішню ліцензію?'))return;await api('licenses/'+encodeURIComponent(f.dataset.form.slice(14))+'/state',d);tell('Стан збережено');await render();return;}switch(f.dataset.form){case 'graphics-prepare':{if(!confirm('Зафіксувати вибір? Для іншого вибору потрібно створити нову чернетку.'))return;const selections=Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('seal:')).map(([k,v])=>[k.slice(5),v]));await api('documents/'+encodeURIComponent(page.slice(4))+'/graphics/prepare',{selections});docs=await api('documents');tell('Штамп і поля підготовлено. Перегляньте PDF перед підписанням.');await render();await showDocumentPreview(page.slice(4));break;}case 'appearance':{const r=await api('appearance',d);applyTheme(r.theme);tell('Оформлення збережено');await render();break;}case 'license':d.expires_on=d.expires_on||null;await api('licenses',d);tell('Запис створено');await render();break;case 'announcement':await api('announcements',d);tell('Оголошення опубліковано');await render();break;case 'template':await api(page==='template-new'?'templates':'templates/'+encodeURIComponent(page.split(':')[1]),d);page='templates';tell('Шаблон збережено');await render();break;case 'template-generate':{const values=Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('value:')).map(([k,v])=>[k.slice(6),v]));const created=await api('templates/'+encodeURIComponent(page.split(':')[1])+'/generate',{title:d.title,number:d.number,school_id:d.school_id||null,values});docs=await api('documents');page='doc:'+created.id;tell('PDF створено у Google Drive');await render();await showDocumentPreview(created.id);break;}case 'appoint':await api('access/deputies',{telegram_id:d.telegram_id.trim()});tell('Заступника призначено без повноважень');await render();break;case 'permissions':await api('access/deputies/'+encodeURIComponent(page.slice(12))+'/permissions',{permissions:new FormData(f).getAll('permission')});tell('Повноваження збережено');await render();break;case 'email':await api('email/send',d);tell('Код надіслано');break;case 'confirm':await api('email/confirm',d);user=await api('me');await render();break;case 'school':await api('schools',d);page='schools';await render();break;case 'document':d.school_id=d.school_id||null;await api('documents',d);page='documents';await render();break;case 'mco-send':{if(!d.confirmed)throw Error('Підтвердьте доступ до PDF.');await api('documents/'+encodeURIComponent(page.slice(4))+'/mco-requests',{signer_telegram_id:d.signer_telegram_id.trim()});tell('Запит передано до МЦО. Після підпису оновіть статус у картці документа.');await render();break;}case 'mode':await api('mode',d);tell('Режим змінено');await render();break;case 'verify':{let r=await api('verify/'+encodeURIComponent(d.id));$('result').textContent=r.message;break;}}}catch(e){tell(e.message)}finally{b.disabled=false;uiBusy=false}});
+document.addEventListener('click',async e=>{let b=e.target.closest('[data-go]');if(!b||uiBusy||b.disabled)return;uiBusy=true;try{let k=b.dataset.go;if(await mobileClick111(k)||await click110(k)||await click100(k))return;if(k.startsWith('preview-copy:')){await showDocumentPreview(k.slice(13),true);return;}if(k.startsWith('document-sync:')){const id=k.slice(14),currentPage=page;b.disabled=true;try{const rows=await api('documents/'+encodeURIComponent(id)+'/mco-requests');for(const r of rows){await api('integrations/mco/sync/'+encodeURIComponent(r.id),{});}const latest=await api('documents/'+encodeURIComponent(id)+'/mco-requests');if(page!==currentPage)return;await render();if(latest.length&&latest.every(r=>r.remote_status==='signed'&&Number(r.signature_valid)===1)&&docs.some(d=>d.id===id&&!d.archived_at)){await api('documents/'+encodeURIComponent(id)+'/signature-copy',{});tell('Підписи підтверджено. Копію з QR МЦО збережено на Google Диску');if(page===currentPage){await render();await showDocumentPreview(id,true);}}else tell('Статус підписів МЦО оновлено');}finally{b.disabled=false;}return;}if(k.startsWith('signature-copy:')){const id=k.slice(15),currentPage=page;b.disabled=true;try{await api('documents/'+encodeURIComponent(id)+'/signature-copy',{});tell('Копія з QR МЦО збережена у Google Drive');if(page===currentPage){await render();await showDocumentPreview(id,true);}}finally{b.disabled=false;}return;}if(k.startsWith('preview-document:')){await showDocumentPreview(k.slice(17));return;}if(await registryClick(k,b))return;if(k==='login')return await login();if(k.startsWith('doc-manage:')){const [,action,id]=k.split(':');if(!['archive','restore','delete'].includes(action)||!id)return;const doc=docs.find(x=>x.id===id);if(!doc)return;const prompts={delete:'Назавжди видалити чернетку з реєстру ОСУО? PDF на Google Drive залишиться.',archive:'Перемістити документ до архіву? Це НЕ скасує запити або підписи МЦО.',restore:'Повернути документ у реєстр? Підготовлені запити знову зможуть надсилатися.'};if(!confirm(prompts[action]))return;b.disabled=true;try{await api('documents/'+encodeURIComponent(id)+'/manage',{action});page=action==='archive'||(action==='delete'&&doc.archived_at)?'documentArchive':'documents';tell(action==='delete'?'Чернетку видалено':action==='archive'?'Документ архівовано':'Документ відновлено');await render();}finally{b.disabled=false;}return;}if(k==='pick-drive'||k.startsWith('pick-existing:')){b.disabled=true;try{await googlePicker(k.startsWith('pick-existing:')?k.slice(14):null);}finally{b.disabled=false;}return;}if(k==='insert-field'){const t=document.querySelector('[data-form="template"] textarea');const name=prompt('Назва поля (літери, цифри, підкреслення)');if(name===null)return;if(!/^[A-Za-zА-Яа-яІіЇїЄєҐґ0-9_]{1,50}$/.test(name))throw Error('Некоректна назва поля');t.setRangeText('{{'+name+'}}',t.selectionStart,t.selectionEnd,'end');templatePreview();t.focus();return;}if(k.startsWith('freeze:')){b.disabled=true;try{const r=await api('documents/'+encodeURIComponent(k.slice(7))+'/freeze',{});tell('SHA-256 зафіксовано: '+r.document_hash.slice(0,12)+'…');}finally{b.disabled=false;}return;}if(k==='sync-next'){b.disabled=true;try{const r=await api('integrations/mco/sync-next',{});tell(r.updated?'Один запит оновлено':'Немає запитів або ще діє пауза');await render();}finally{b.disabled=false;}return;}if(k.startsWith('template-archive:')||k.startsWith('announcement-archive:')){if(!confirm('Архівувати запис?'))return;const [kind,id]=k.split(':');await api((kind==='template-archive'?'templates/':'announcements/')+encodeURIComponent(id)+'/archive',{});await render();return;}if(k==='google-connect'){b.disabled=true;try{const r=await api('google/start',{});const url=new URL(r.url);if(url.origin!=='https://accounts.google.com')throw Error('Неприпустима адреса Google');if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url.href);else location.assign(url.href);tell('Після згоди в Google поверніться сюди та оновіть статус.');}finally{b.disabled=false;}return;}if(k==='google-disconnect'){if(!confirm('Відключити Google Диск від ОСУО?'))return;b.disabled=true;try{const r=await api('google/disconnect',{});tell(r.revoked?'Доступ відкликано':'Зв’язок видалено. За потреби відкличте доступ у налаштуваннях Google.');await render();}finally{b.disabled=false;}return;}if(k.startsWith('mco-sync:')){b.disabled=true;try{await api('integrations/mco/sync/'+encodeURIComponent(k.slice(9)),{});tell('Статус МЦО оновлено');await render();}finally{b.disabled=false;}return;}if(k==='mco-check'){b.disabled=true;const out=$('mco-result');out.textContent='Перевірка API. Якщо сервер запускається, відповідь може бути довшою…';try{const r=await api('integrations/mco/health');out.textContent=mcoHealthLabel(r);}catch(err){out.textContent=err.message;}finally{b.disabled=false;}return;}if(k.startsWith('revoke:')){if(!confirm('Відкликати посаду та всі делеговані повноваження?'))return;await api('access/deputies/'+encodeURIComponent(k.slice(7))+'/revoke',{});tell('Доступ відкликано');await render();return;}if(k==='logout'){await api('auth/logout',{});token='';user=null;reset110();grants=[];lastMe=0;applyTheme('original');page='home';await render();}else await navigate99(k);}catch(e){tell(e.message)}finally{uiBusy=false;}});
+document.addEventListener('submit',async e=>{let f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();if(uiBusy)return;uiBusy=true;let b=f.querySelector('button[type=submit]');b=e.submitter||b;b.disabled=true;try{let d=Object.fromEntries(new FormData(f));if(await mobileSubmit111(f.dataset.form,d)||await submit110(f.dataset.form,d,e)||await submit100(f.dataset.form,d))return;if(f.dataset.form==='role-change'){await submitRole(d);return;}if(await registrySubmit(f.dataset.form,d))return;if(f.dataset.form.startsWith('license-state:')){if(d.state==='annulled'&&!confirm('Анулювати внутрішню ліцензію?'))return;await api('licenses/'+encodeURIComponent(f.dataset.form.slice(14))+'/state',d);tell('Стан збережено');await render();return;}switch(f.dataset.form){case 'graphics-prepare':{if(!confirm('Зафіксувати вибір? Для іншого вибору потрібно створити нову чернетку.'))return;const selections=Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('seal:')).map(([k,v])=>[k.slice(5),v]));await api('documents/'+encodeURIComponent(page.slice(4))+'/graphics/prepare',{selections});docs=await api('documents');tell('Штамп і поля підготовлено. Перегляньте PDF перед підписанням.');await render();await showDocumentPreview(page.slice(4));break;}case 'appearance':{const r=await api('appearance',d);applyTheme(r.theme);tell('Оформлення збережено');await render();break;}case 'license':d.expires_on=d.expires_on||null;await api('licenses',d);tell('Запис створено');await render();break;case 'announcement':await api('announcements',d);tell('Оголошення опубліковано');await render();break;case 'template':await api(page==='template-new'?'templates':'templates/'+encodeURIComponent(page.split(':')[1]),d);page='templates';tell('Шаблон збережено');await render();break;case 'template-generate':{const values=Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('value:')).map(([k,v])=>[k.slice(6),v]));const created=await api('templates/'+encodeURIComponent(page.split(':')[1])+'/generate',{title:d.title,number:d.number,school_id:d.school_id||null,values});docs=await api('documents');page='doc:'+created.id;tell('PDF створено у Google Drive');await render();await showDocumentPreview(created.id);break;}case 'appoint':await api('access/deputies',{telegram_id:d.telegram_id.trim()});tell('Заступника призначено без повноважень');await render();break;case 'permissions':await api('access/deputies/'+encodeURIComponent(page.slice(12))+'/permissions',{permissions:new FormData(f).getAll('permission')});tell('Повноваження збережено');await render();break;case 'email':await api('email/send',d);tell('Код надіслано');break;case 'confirm':await api('email/confirm',d);user=await api('me');await render();break;case 'school':await api('schools',d);page='schools';await render();break;case 'document':d.school_id=d.school_id||null;await api('documents',d);page='documents';await render();break;case 'mco-send':{if(!d.confirmed)throw Error('Підтвердьте доступ до PDF.');await api('documents/'+encodeURIComponent(page.slice(4))+'/mco-requests',{signer_telegram_id:d.signer_telegram_id.trim()});tell('Запит передано до МЦО. Після підпису оновіть статус у картці документа.');await render();break;}case 'mode':await api('mode',d);tell('Режим змінено');await render();break;case 'verify':{let r=await api('verify/'+encodeURIComponent(d.id));$('result').textContent=r.message;break;}}}catch(e){tell(e.message)}finally{b.disabled=false;uiBusy=false}});
 const documentKinds=[["order", "Наказ"], ["decision", "Рішення"], ["contract", "Договір / договір про приєднання"], ["license", "Внутрішня ліцензія"], ["inspection_act", "Акт перевірки"], ["extract", "Витяг"], ["summary_extract", "Зведений витяг"], ["certificate", "Тимчасова довідка"], ["warning", "Попередження"], ["task", "Доручення"], ["application", "Заява"], ["appeal", "Звернення"], ["violation", "Акт порушення"], ["other", "Інший документ"]];
 function selectKind(value='order'){return `<label class="field">Тип документа<select name="kind">${documentKinds.map(([k,l])=>`<option value="${k}" ${value===k?'selected':''}>${E(l)}</option>`).join('')}</select></label>`;}
 function schoolSelect(){return `<label class="field">Заклад<select name="school_id"><option value="">ОСУО</option>${schools.map(s=>`<option value="${E(s.id)}">${E(s.name)}</option>`).join('')}</select></label>`;}
@@ -741,8 +742,8 @@ async function alerts110(){
  (r.items.map(n=>`<div class="${n.state==='new'?'unread110':'seen110'}">${nav110('read110:'+n.id+':'+n.page,n.title,'bell',dateTime110(n.created))}</div>`).join('')||empty110('Нових повідомлень немає')))
 }
 async function security110(){
- const r=await hapi('security');
- frame(header('Центр безпеки','Вхід через Telegram · сеанс на одну годину')+
+ const [r,safe]=await Promise.all([hapi('security'),api('mobile/security')]);
+ frame(header('Центр безпеки','ОСУО Mobile · сеанс на одну годину')+securePanel111(safe)+
  panel110('Активні сеанси',r.sessions.map(x=>kv(x.device+(x.current?' · цей пристрій':x.locked?' · очікує PIN':''),'до '+dateTime110(x.expires))).join('')+btn('Завершити інші сеанси','end110','secondary'))+
  form('pin110','<h2>PIN під час входу</h2><p>Запам’ятайте код. Відновлення можливе тільки через адміністратора бази даних.</p>'+(r.pin?pinField110('current','Поточний PIN'):'')+pinField110('new','Новий PIN із 6 цифр')+pinField110('repeat','Повторіть код'),r.pin?'Змінити PIN':'Увімкнути PIN')+
  (r.pin?form('unpin110',pinField110('current','Поточний PIN'),'Вимкнути PIN'):'')+
@@ -960,9 +961,247 @@ async function submit110(key,d,e){
 }
 
 
+
+// ОСУО Mobile 111. Tokens remain in memory. WebAuthn receives a fresh server challenge.
+Object.assign(paths,{
+ face111:'<path d="M3 8V5a2 2 0 012-2h3m8 0h3a2 2 0 012 2v3m0 8v3a2 2 0 01-2 2h-3M8 21H5a2 2 0 01-2-2v-3M8 8v2m8-2v2m-4-1v4l-1 1m-3 2q4 3 8 0"/>',
+ phone111:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/>',
+ install111:'<path d="M12 3v12M7 8l5-5 5 5M6 11H4v10h16V11h-2"/>',
+ pair111:'<path d="M9 5H5a3 3 0 00-3 3v8a3 3 0 003 3h4m6 0h4a3 3 0 003-3V8a3 3 0 00-3-3h-4M7 12h.1m5 0h.1m5 0h.1"/>'
+});
+const standalone111=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const apple111=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const supp111=()=>!!(window.isSecureContext&&window.PublicKeyCredential&&navigator.credentials?.create&&navigator.credentials?.get);
+const bioName111=apple111?'Face ID або Touch ID':'Ключ доступу';
+let install111=null,otpAddress111='',mobileBusy111=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install111=e;});
+window.addEventListener('appinstalled',()=>{install111=null;tell('ОСУО встановлено')});
+function installInfo111(){
+ if(standalone111())return '';
+ return `<details class="install111"><summary>${icon('install111')} Як встановити ОСУО</summary>
+ <p><b>iPhone</b> · Відкрийте сторінку в Safari. У меню «Поділитися» виберіть «На початковий екран» і ввімкніть «Відкрити як вебпрограму».</p>
+ <p><b>Android</b> · У меню Chrome виберіть «Установити» або «Додати на головний екран».</p>
+ <button type="button" class="secondary full" data-go="install111">Встановити на пристрій</button></details>`
+}
+const action111=(action,img,text,fine='')=>`<button type="button" class="option111" data-go="${action}">${icon(img)}<span>${E(text)}${fine?'<small>'+E(fine)+'</small>':''}</span>${icon('arrow')}</button>`;
+async function method111(view){
+ intro111(view);
+ const panel=document.querySelector('.sheet111');
+ try{
+  const r=await api('mobile/options',undefined,20000);
+  if(!panel?.isConnected)return;
+  if(r.origin!==location.origin){
+   panel.innerHTML=btn('‹  До способів входу','start111','back111')+'<h1>Мобільна ОСУО</h1><p>Для цього способу входу відкрийте основний сайт ОСУО.</p><a href="'+E(r.url)+'">'+E(r.url)+'</a>';
+   return
+  }
+  if(view==='phone'&&!r.phone||view==='mail'&&!r.email){
+   panel.innerHTML=btn('‹  До способів входу','start111','back111')+'<h1>Спосіб входу недоступний</h1><p>'+(view==='phone'?'Адміністратор ще не підключив Telegram Login.':'На сервері не налаштовано поштовий сервіс.')+' Для першого входу скористайтеся одноразовим кодом із чинного кабінету.</p>'+btn('Ввести код ОСУО','pair111','primary full');
+  }
+ }catch{}
+}
+function intro111(view='start',problem=''){
+ document.body.classList.add('signedOut111');
+ const tg=window.Telegram?.WebApp?.initData;
+ const hero=`<div class="brand111"><img src="./osuo-192.png" width="48" height="48" alt=""><div><strong>ОСУО</strong><small>Управління освітою</small></div></div>`;
+ let content='';
+ if(view==='pair'){
+  content=`<h1>Підключити пристрій</h1><p>Увійдіть у мініапку ОСУО в Telegram. У розділі «Безпека» натисніть «Створити код». Введіть його тут протягом 5 хвилин.</p>`+
+   form('pair111',input110('code','Код із 12 символів','','text','required autocomplete="one-time-code" autocapitalize="characters" maxlength="20" placeholder="XXXX XXXX XXXX"'),'Підключити')
+ }else if(view==='mail'){
+  content=`<h1>Вхід через пошту</h1><p>Використайте підтверджену адресу. Спочатку ввімкніть вхід через пошту в розділі «Безпека».</p>`+form('mail111',input110('email','Електронна пошта',otpAddress111,'email','required autocomplete="email" maxlength="254"'),'Отримати код')
+ }else if(view==='otp'){
+  content=`<h1>Перевірте пошту</h1><p>Якщо вхід дозволено, код надійде на <b>${E(otpAddress111)}</b>. Він діє 5 хвилин.</p>`+
+   form('otp111',input110('code','Код із листа','','text','required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"'),'Увійти')+btn('Змінити адресу або надіслати ще раз','mail111','secondary')
+ }else if(view==='phone'){
+  content=`<h1>Вхід за номером</h1><p>Telegram попросить підтвердити номер і дозволити передати його ОСУО. Виберіть той самий обліковий запис, що й у мініапці.</p><p>ОСУО перевірить номер і Telegram ID. Номер у базі ОСУО не зберігається.</p>`+btn('Продовжити в Telegram','openPhone111','primary full')
+ }else{
+  content=`<h1>Вхід до кабінету</h1>
+   <p>Оберіть спосіб входу</p>
+   ${tg?btn('Увійти через Telegram','login','primary full'):''}
+   ${supp111()?`<button class="primary full keyBtn111" data-go="pass111" type="button">${icon('face111')}${apple111?'Увійти з Face ID або Touch ID':'Увійти з ключем доступу'}</button>`:''}
+   <div class="options111">
+   ${action111('pair111','pair111','Код із ОСУО','Для першого входу з Telegram')}
+   ${action111('phone111','phone111','Номер телефону','Підтвердження в Telegram')}
+   ${action111('mail111','mail','Електронна пошта')}
+   </div>
+   <p class="guide111">Після першого входу додайте ключ доступу в розділі «Безпека».</p>`;
+ }
+ $('main').innerHTML=`<div class="sign111">${hero}<section class="sheet111">
+ ${view!=='start'?btn('‹  До способів входу','start111','back111'):''}
+ ${content}<div role="alert" id="problem111">${E(problem)}</div><div role="status" id="progress111"></div>
+ </section><div id="offline111" ${navigator.onLine?'hidden':''}>Немає мережі. Для входу та роботи з документами потрібен інтернет.</div>
+ <div class="other111">${btn('Перевірити документ','verify','back111')}${installInfo111()}</div>
+ <small class="about111">ОСУО · Незалежна недержавна система</small></div>`;
+ $('side').replaceChildren();delete $('side').dataset.signature;
+}
+function status111(message){
+ const t=$('progress111');if(t)t.textContent=message;
+}
+for(const ev of ['online','offline'])window.addEventListener(ev,()=>{if($('offline111'))$('offline111').hidden=navigator.onLine});
+async function mobileAction111(fn){
+ if(mobileBusy111)return;
+ mobileBusy111=true;
+ const root=document.querySelector('.sign111');
+ if(root){root.setAttribute('aria-busy','true');if($('problem111'))$('problem111').textContent='';status111('Підключення до ОСУО…')}
+ try{return await fn()}
+ catch(e){
+  let msg=e.message||'Спробуйте знову';
+  if(e.name==='NotAllowedError'||e.name==='AbortError')msg='Підтвердження скасовано або час минув. Можна увійти за допомогою коду ОСУО.';
+  if(e.name==='InvalidStateError')msg='Цей ключ доступу вже додано на пристрої.';
+  if(e.name==='SecurityError')msg='Відкрийте офіційну HTTPS-адресу ОСУО у Safari або Chrome.';
+  if($('problem111'))$('problem111').textContent=msg;else tell(msg)
+ }finally{mobileBusy111=false;root?.removeAttribute('aria-busy');status111('')}
+}
+async function session111(r){
+ token=r.token;lastMe=Date.now();page='home';otpAddress111='';
+ if(r.pin_required){locked110=true;loginPin110();return}
+ user=r.user;locked110=false;await render();
+ const activeSession=token;void api('appearance').then(a=>{if(token===activeSession)applyTheme(a.theme)}).catch(()=>{});void autoSync()
+}
+function from64111(s){
+ const raw=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0))
+}
+function to64111(binary){
+ const data=new Uint8Array(binary);let raw='';
+ for(let i=0;i<data.length;i+=8192)raw+=String.fromCharCode(...data.subarray(i,i+8192));
+ return btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+}
+function credential111(start,register=false,purpose='Вхід до ОСУО'){
+ if(!supp111())throw Error('Ключі доступу недоступні. Відкрийте ОСУО в Safari або Chrome.');
+ const p=start.publicKey;
+ p.challenge=from64111(p.challenge);
+ if(p.user)p.user.id=from64111(p.user.id);
+ for(const k of ['excludeCredentials','allowCredentials'])if(p[k])p[k]=p[k].map(v=>({...v,id:from64111(v.id)}));
+ // Make the platform call synchronously from an explicit tap, including on Safari.
+ return new Promise((resolve,reject)=>{
+  const box=document.createElement('dialog');box.className='approve111';
+  box.innerHTML=`<div class="signIcon111">${icon('face111')}</div><h2>${E(purpose)}</h2>
+   <p>Підтвердьте дію на пристрої. Система може запропонувати біометрію або код розблокування.</p>
+   <button type="button" class="primary full">${register?'Створити ключ':'Підтвердити'}</button>
+   <button type="button" class="back111 full">Скасувати</button>`;
+  document.body.append(box);
+  const [ok,no]=box.querySelectorAll('button');
+  const abort=new AbortController();
+  const cleanup=()=>{if(box.open)box.close();box.remove()};
+  const cancel=()=>{abort.abort();cleanup();reject(Error('Дію скасовано'))};
+  box.oncancel=ev=>{ev.preventDefault();cancel()};no.onclick=cancel;
+  ok.onclick=async()=>{
+   ok.disabled=true;
+   try{
+    const options={publicKey:p,signal:abort.signal};
+    const key=await(register?navigator.credentials.create(options):navigator.credentials.get(options));
+    if(!key)throw Error('Пристрій не надав ключа');
+    const a=key.response,resp={clientDataJSON:to64111(a.clientDataJSON)};
+    if(register)resp.attestationObject=to64111(a.attestationObject);
+    else Object.assign(resp,{authenticatorData:to64111(a.authenticatorData),signature:to64111(a.signature),userHandle:a.userHandle?to64111(a.userHandle):null});
+    resolve({ticket:start.ticket,credential:{id:key.id,rawId:to64111(key.rawId),type:key.type,response:resp}})
+   }catch(e){reject(e)}finally{cleanup()}
+  };
+  if(typeof box.showModal==='function')box.showModal();else box.setAttribute('open','');
+ })
+}
+async function step111(data,path,body,ms){
+ let label='Підтвердити зміни в ОСУО';
+ if(path.includes('mco-requests')||path.includes('hub/process')&&body?.action==='send')label='Передати запит до МЦО';
+ else if(path.startsWith('access/')||path.includes('leadership/'))label='Змінити права чи посаду';
+ else if(path.startsWith('hub/card/'))label='Змінити посвідчення';
+ else if(path==='mobile/pair/start')label='Створити код входу';
+ else if(path==='mobile/register/start')label='Додати ще один ключ';
+ else if(path.startsWith('mobile/remove/'))label='Відкликати ключ';
+ else if(path==='mobile/settings'||path==='hub/pin')label='Змінити захист входу';
+ const current=token;
+ let assertion;
+ try{assertion=await credential111(data,false,label)}catch(e){throw Error(e.name==='NotAllowedError'?'Пристрій не підтвердив дію. Спробуйте з основного браузера.':e.message)}
+ if(!current||current!==token)throw Error('Сеанс змінився');
+ const r=await api('mobile/approve',assertion);
+ if(current!==token)throw Error('Сеанс змінився');
+ return api(path,body,ms,r.proof)
+}
+function securePanel111(r){
+ const own=location.origin===r.origin&&supp111();
+ const device=apple111?'Мій пристрій Apple':/android/i.test(navigator.userAgent)?'Мій Android':'Мій пристрій';
+ const add=own?form('register111',input110('label','Назва ключа',device,'text','maxlength="45" required'),'Додати ключ доступу'):'<p>Для реєстрації ключа відкрийте ОСУО в основному браузері.</p>';
+ return panel110('ОСУО на телефоні',
+  '<p>Для першого входу відкрийте сайт у Safari або Chrome. Створіть код тут і введіть його на сайті. Не надсилайте код іншим людям.</p>'+
+  `<a href="${E(r.url)}" target="_blank" rel="noopener noreferrer" class="url111">${E(r.url)}</a>`+
+  btn('Створити код','makePair111','secondary full')+'<div id="pairOutput111" aria-live="polite"></div>'+installInfo111())+
+ panel110('Ключі доступу','<p>Для входу використовується '+(apple111?'Face ID, Touch ID або код пристрою':'розблокування пристрою')+'. Дані біометрії залишаються на пристрої.</p>'+
+  r.keys.map(x=>'<div class="savedKey111">'+kv('Назва',x.name)+kv('Створено',dateTime110(x.created))+kv('Останнє використання',dateTime110(x.last))+btn('Відкликати','remove111:'+x.id,'secondary')+'</div>').join('')+add)+
+ form('prefs111','<h2>Захист дій</h2>'+
+  (r.keys.length?check110('protect','Підтверджувати важливі дії ключем доступу',r.protect)+'<p class="fineprint">Передача до МЦО, зміна ролей, посвідчень та налаштувань захисту вимагатимуть ключ. Це стосується й мініапки. Якщо вона не підтримує ключі, використовуйте браузер. Збережіть доступ до резервного ключа.</p>':'<p>Додайте ключ для підтвердження важливих дій.</p>')+
+  (r.mail_ready?check110('email','Дозволити вхід за кодом на підтверджену пошту',r.email):'<p>Вхід через пошту потребує налаштування Brevo.</p>'),'Зберегти способи входу')
+}
+async function mobileClick111(k){
+ switch(k){
+  case 'start111':intro111();break;
+  case 'pair111':intro111('pair');break;
+  case 'phone111':void method111('phone');break;
+  case 'mail111':void method111('mail');break;
+  case 'install111':
+   if(install111){await install111.prompt();install111=null}
+   else tell(apple111?'У Safari відкрийте «Поділитися» → «На початковий екран».':'Виберіть «Установити» в меню браузера.');
+   break;
+  case 'pass111':
+   await mobileAction111(async()=>{
+    const start=await api('mobile/login/start',{});
+    const answer=await credential111(start);
+    await session111(await api('mobile/login/finish',answer))
+   });break;
+  case 'openPhone111':
+   await mobileAction111(async()=>{
+    const p=await api('mobile/phone/start',{});
+    const dest=new URL(p.url);
+    if(dest.origin!=='https://oauth.telegram.org'||dest.pathname!=='/auth')throw Error('Некоректна адреса Telegram');
+    sessionStorage.setItem('oidc111',JSON.stringify({state:p.state,binding:p.binding}));location.assign(dest.href)
+   });break;
+  case 'makePair111':
+   await mobileAction111(async()=>{
+    const r=await api('mobile/pair/start',{}),out=$('pairOutput111');
+    if(!out)return;
+    out.innerHTML='<b class="pairCode111">'+E(r.code.match(/.{4}/g).join(' '))+'</b><small>Діє 5 хвилин. Залишайтеся в обліковому записі.</small>';
+    const code=out.firstChild;setTimeout(()=>{if(code.isConnected)out.textContent='Час дії коду минув'},300000)
+   });break;
+  default:
+   if(!k.startsWith('remove111:'))return false;
+   if(confirm('Відкликати цей ключ та закрити інші сеанси?'))await mobileAction111(async()=>{await api('mobile/remove/'+encodeURIComponent(k.slice(10)),{});await render()})
+ }
+ return true
+}
+async function mobileSubmit111(k,d){
+ if(!['pair111','mail111','otp111','register111','prefs111'].includes(k))return false;
+ await mobileAction111(async()=>{
+  if(k==='pair111'){await session111(await api('mobile/pair/finish',{code:d.code.trim()}));return}
+  if(k==='mail111'){otpAddress111=d.email.trim();await api('mobile/mail/start',{email:otpAddress111});intro111('otp');return}
+  if(k==='otp111'){await session111(await api('mobile/mail/finish',{email:otpAddress111,code:d.code.trim()}));return}
+  if(k==='register111'){
+   const start=await api('mobile/register/start',{});
+   const answer=await credential111(start,true,'Додати ключ ОСУО');
+   await api('mobile/register/finish',{...answer,label:d.label});tell('Ключ додано');
+  }else{await api('mobile/settings',{protect:!!d.protect,email:!!d.email});tell('Збережено')}
+  await render()
+ });
+ return true
+}
+async function finishPhone111(){
+ const cb=window.osuoCallback111;delete window.osuoCallback111;
+ intro111();
+ await mobileAction111(async()=>{
+  const saved=JSON.parse(sessionStorage.getItem('oidc111')||'null');
+  sessionStorage.removeItem('oidc111');
+  if(!saved||saved.state!==cb.state||!cb.code||cb.error)throw Error('Вхід не підтверджено. Завершіть його в тому самому браузері або скористайтеся кодом ОСУО.');
+  await session111(await api('mobile/phone/finish',{code:cb.code,state:cb.state,binding:saved.binding}))
+ })
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{})},{once:true})
+}
+
+
 async function boot991(){
  const boot=document.getElementById('main');
  try{
+  if(window.osuoCallback111){document.documentElement.dataset.osuoReady='true';await finishPhone111();return}
   const sch=location.hash.match(/^#school=([a-f0-9]{32})$/);
   if(sch){document.documentElement.dataset.osuoReady='true';frame(header('Перевірка закладу'));try{await publicSchool110(sch[1])}catch(e){frame(header('Сторінка недоступна',e.message))}return}
   const deep=location.hash.match(/^#credential=([A-Za-z0-9_-]{43})$/);if(deep){page='verify';history.replaceState(null,'',location.pathname+location.search);}
@@ -976,8 +1215,8 @@ async function boot991(){
  }
  const sdk=document.getElementById('telegram-sdk');
  let attempted=false;
- const startLogin=()=>{const tg=window.Telegram?.WebApp;if(!tg||attempted)return;try{tg.ready()}catch(_){}if(tg.initData){attempted=true;void login().catch(e=>tell(e.message));}};
- if(sdk){sdk.addEventListener('load',startLogin,{once:true});sdk.addEventListener('error',()=>tell('Не завантажено Telegram SDK. Перевідкрийте застосунок.'),{once:true});}
+ const startLogin=()=>{const tg=window.Telegram?.WebApp;if(!tg||attempted)return;try{tg.ready()}catch(_){}if(tg.initData&&!mobileBusy111&&!user&&!token){attempted=true;void login().catch(e=>tell(e.message));}};
+ if(sdk){sdk.addEventListener('load',startLogin,{once:true});sdk.addEventListener('error',()=>{if(location.hash.includes('tgWebApp'))tell('Перевідкрийте застосунок у Telegram.')},{once:true});}
  startLogin();
 }
 void boot991();
