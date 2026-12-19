@@ -327,3 +327,32 @@ html[data-theme=dark] .switcher110{background:#2d3945}
 @media(prefers-reduced-motion:reduce){.sign111,.splash111{animation:none}}
 @media(max-width:350px){.signedOut111 main{padding-left:12px;padding-right:12px}.sheet111 .keyBtn111{font-size:13px;padding:13px}.option111 span{font-size:14px}.option111{gap:10px}}
 
+
+/* ОСУО 112 */
+.sign111 .badge112{display:grid;place-items:center;width:66px;height:66px;margin:0 0 24px;border-radius:22px;background:linear-gradient(145deg,#cef6eb,#c7eaee);color:#104351}
+.sign111 .badge112.tg112{color:#165480;background:#d8eeff}
+.sign111 .badge112 svg{height:34px;width:34px;stroke-width:1.6}
+.sign111 .privacy112{font-size:12px;margin:14px 0}
+.sign111 .back111.full{width:100%;display:block;margin:6px 0 0;min-height:44px;text-align:center}
+.sign111 [data-go="forget112"]{font-weight:400;color:#525e6a;margin-top:0;font-size:13px}
+.sign111 button:disabled{opacity:.62;cursor:wait}
+.sign111 .sheet111 .option111{white-space:normal}
+.sign111 .option111 span{min-width:0;overflow-wrap:anywhere;line-height:1.32}
+.sign111 .option111 svg{flex-shrink:0}
+.sign111 .options111{margin-bottom:0}
+.sign111 #phoneSlot112:not(:empty){border-top:1px solid #1a355121}
+.veil112[open]{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(140deg,#cdeeed,#e4effa);border:0;padding:18px;color:#102237;width:100%;height:100%;max-height:none;max-width:none;box-sizing:border-box;margin:0;border-radius:0}
+.veil112::backdrop{background:#e2f2f5}
+.veil112 .sign111{max-width:440px}
+.veil112 img{border-radius:18px}
+body.covered112>.app,body.covered112>#toast,body.frozen112>*{visibility:hidden!important}
+body.covered112{overflow:hidden}
+@media(max-width:360px){.sign111 .option111 small{font-size:11px}.sign111 .option111{gap:9px}}
+
+.signedOut111 main{align-self:center}
+.sign111 .sheet111 .option111>svg:first-child{color:#1d5668}
+.sign111 .sheet111 [data-go="login"]{background:#14597d}
+.sign111 .sheet111 .keyBtn111:active{transform:scale(.985)}
+.sign111 .sheet111 .keyBtn111:focus-visible{outline:3px solid #39a693;outline-offset:4px}
+.sign111 #problem111:empty,.sign111 #progress111:empty{display:none}
+.sign111 .sheet111 #progress111{font-size:12px;color:#506374}
