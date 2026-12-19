@@ -53,7 +53,7 @@ const bottomLabels={home:'Головна',services:'Сервіси',documents:'�
 function navKeys(){return user?.verified&&(user.role==='head'||allowed('documents.view'))?bottomKeys:['home','services','verify','profile'];}
 function navActive(keys){if(page==='credential')return 'profile';if(keys.includes(page))return page;if(page==='sign'||page==='documentArchive'||page==='new-document'||page.startsWith('doc:'))return keys.includes('documents')?'documents':'services';return 'services';}
 function updateBottom(){const n=$('bottom99');if(!n)return;const keys=navKeys(),signature=keys.join(',');if(n.dataset.keys!==signature){n.innerHTML='<div class="nav-pill99" aria-hidden="true"></div>'+keys.map(k=>`<button type="button" class="nav-item" data-go="${k}">${icon(modules[k][1])}<span>${bottomLabels[k]}</span></button>`).join('');n.dataset.keys=signature;}n.style.setProperty('--nav-count',keys.length);const a=navActive(keys);n.style.setProperty('--nav-index',keys.indexOf(a));n.querySelectorAll('button').forEach(b=>{const on=b.dataset.go===a;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
-function frame(html){document.body.classList.remove('signedOut111');releaseHolder101();const side=logo+'<p class="fineprint">Версія 113 · незалежна недержавна система</p>'+['home','services','profile','verify',...(user?.verified?allowed110():[])].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).filter(noCustom110).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().filter(noCustom110).map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).filter(noCustom110).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
+function frame(html){document.body.classList.remove('signedOut111');releaseHolder101();const side=logo+'<p class="fineprint">Версія 114 · незалежна недержавна система</p>'+['home','services','profile','verify',...(user?.verified?allowed110():[])].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).filter(noCustom110).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().filter(noCustom110).map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).filter(noCustom110).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
  if(!$('content99'))$('main').innerHTML=`<div class="top">${logo}${btn('Профіль','profile','secondary')}</div><div id="content99"></div><footer>ОСУО · Незалежна недержавна система</footer>`;
  $('content99').innerHTML=html;updateBottom();}
 let lastMe=0, uiBusy=false;
@@ -376,7 +376,7 @@ function credentialCard100(r,verified=false){return '<article class="credential1
 function credentialCode100(value){
  const raw=String(value||'').trim();
  if(/^[A-Za-z0-9_-]{43}$/.test(raw))return raw;
- try{const url=new URL(raw);if(((url.origin===location.origin&&url.pathname===location.pathname)||(url.origin==='https://klobmihajlo-art.github.io'&&['/osuo-fronted/','/osuo-fronted/index.html'].includes(url.pathname)))&&/^#credential=[A-Za-z0-9_-]{43}$/.test(url.hash))return url.hash.slice(12);}catch(_){}
+ try{const url=new URL(raw);if(((url.origin===location.origin&&url.pathname===location.pathname)||(url.origin==='https://osuo-app.onrender.com'&&['/','/index.html'].includes(url.pathname))||(url.origin==='https://klobmihajlo-art.github.io'&&['/osuo-fronted/','/osuo-fronted/index.html'].includes(url.pathname)))&&/^#credential=[A-Za-z0-9_-]{43}$/.test(url.hash))return url.hash.slice(12);}catch(_){}
  throw Error('Вставте код або посилання QR ОСУО');
 }
 function renderVerify100(){
@@ -1180,6 +1180,11 @@ async function offer112(){
   if(token!==session||!area.isConnected)return;
   if(r.passkeys===false){await complete112();tell('Налаштування ключа тимчасово недоступне.');return}
   if(r.origin!==location.origin)throw Error('Використайте основну адресу ОСУО.');
+  if(r.needs_transfer){
+   status111('');
+   area.innerHTML=transferHelp114(r)+btn('Ввести код підключення','transferPair114','primary full');
+   return
+  }
   const platform=window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable;
   if(platform&&!await platform.call(window.PublicKeyCredential))throw Error('Налаштуйте розблокування телефона та менеджер ключів доступу.');
   if(token!==session||!area.isConnected)return;
@@ -1226,12 +1231,16 @@ function telegramReady112(){
  if(!b)return;
  b.disabled=!tg?.initData;
  status111(tg?.initData?'':'Очікуємо на Telegram…');
- if(!tg?.initData)setTimeout(()=>{
-  if(!b.isConnected||!b.disabled)return;
-  if(window.Telegram?.WebApp?.initData){b.disabled=false;status111('');return}
+ if(!tg?.initData){
+  const deadline=Date.now()+6500;
+  const ready=()=>{
+   if(!b.isConnected||!b.disabled)return;
+   if(window.Telegram?.WebApp?.initData){telegramReady112();return}
+   if(Date.now()<deadline){setTimeout(ready,100);return}
   status111('');$('problem111').textContent='Telegram не передав дані входу. Відкрийте ОСУО через бота ще раз.';
   b.disabled=false
- },6500)
+  };setTimeout(ready,100)
+ }
 }
 
 
@@ -1429,6 +1438,7 @@ async function step111(data,path,body,ms){
  if(path.includes('mco-requests')||path.includes('hub/process')&&body?.action==='send')label='Передати запит до МЦО';
  else if(path.startsWith('access/')||path.includes('leadership/'))label='Змінити права чи посаду';
  else if(path.startsWith('hub/card/'))label='Змінити посвідчення';
+ else if(path==='mobile/transfer/start')label='Дозволити створення ключа на іншому сайті ОСУО';
  else if(path==='mobile/pair/start')label='Створити код входу';
  else if(path==='mobile/register/start')label='Додати ще один ключ';
  else if(path.startsWith('mobile/remove/'))label='Відкликати ключ';
@@ -1441,17 +1451,22 @@ async function step111(data,path,body,ms){
  if(current!==token)throw Error('Сеанс змінився');
  return api(path,body,ms,r.proof)
 }
+function transferHelp114(r){
+ return '<p>Ваш ключ діє на <a href="'+E(r.other_url)+'" target="_blank" rel="noopener noreferrer">іншому сайті ОСУО</a>. Там відкрийте «Безпека» → «Підключити інший сайт» і підтвердьте дію ключем. Тут увійдіть через «Код із ОСУО» та створіть окремий ключ.</p>'
+}
 function securePanel111(r){
  const own=r.passkeys!==false&&location.origin===r.origin&&supp111();
  const device=apple111?'Мій пристрій Apple':/android/i.test(navigator.userAgent)?'Мій Android':'Мій пристрій';
- const add=r.passkeys===false?'<p>Додавання ключів тимчасово недоступне на сервері.</p>':own?form('register111',input110('label','Назва ключа',device,'text','maxlength="45" required'),'Додати ключ доступу'):'<p>Для реєстрації ключа відкрийте ОСУО в основному браузері.</p>';
+ const add=r.needs_transfer?transferHelp114(r):r.passkeys===false?'<p>Додавання ключів тимчасово недоступне на сервері.</p>':own?form('register111',input110('label','Назва ключа',device,'text','maxlength="45" required'),'Додати ключ доступу'):'<p>Для реєстрації ключа відкрийте ОСУО в основному браузері.</p>';
  const quick=app112()&&own?panel110('Швидкий вхід',remembered112()?
   '<p>Цей застосунок запам’ятав ваш ключ. Після хвилини у фоні знову знадобиться розблокування.</p>'+btn('Вимкнути на цьому пристрої','unlink112','secondary full'):
   '<p>Підтверджуйте повторний вхід на цьому телефоні.</p>'+btn('Налаштувати швидкий вхід','setup112','primary full')):'';
  return quick+panel110('ОСУО на телефоні',
   '<p>Для першого входу відкрийте сайт у Safari або Chrome. Створіть код тут і введіть його на сайті. Не надсилайте код іншим людям.</p>'+
   `<a href="${E(r.url)}" target="_blank" rel="noopener noreferrer" class="url111">${E(r.url)}</a>`+
-  btn('Створити код','makePair111','secondary full')+'<div id="pairOutput111" aria-live="polite"></div>'+installInfo111())+
+  btn('Створити код','makePair111','secondary full')+
+  (own&&r.keys.length&&r.other_url?'<p>Для першого входу з ключем на <b>'+E(new URL(r.other_url).hostname)+'</b> підтвердьте створення окремого ключа. Старий ключ залишиться чинним.</p>'+btn('Підключити інший сайт','transfer114','secondary full'):'')+
+  '<div id="pairOutput111" aria-live="polite"></div>'+installInfo111())+
  panel110('Ключі доступу','<p>Для входу використовується '+(apple111?'Face ID, Touch ID або код пристрою':'розблокування пристрою')+'. Дані біометрії залишаються на пристрої.</p>'+
   r.keys.map(x=>'<div class="savedKey111">'+kv('Назва',x.name)+kv('Створено',dateTime110(x.created))+kv('Останнє використання',dateTime110(x.last))+btn('Відкликати','remove111:'+x.id,'secondary')+'</div>').join('')+add)+
  form('prefs111','<h2>Захист дій</h2>'+
@@ -1463,6 +1478,7 @@ async function mobileClick111(k){
   case 'setup112':await offer112();break;
   case 'unlink112':forget112();await render();tell('Швидкий вхід вимкнено на цьому пристрої');break;
   case 'start111':intro111('all');break;
+  case 'transferPair114':switch112(false);intro111('pair');break;
   case 'pair111':intro111('pair');break;
   case 'phone111':void method111('phone');break;
   case 'mail111':void method111('mail');break;
@@ -1477,11 +1493,13 @@ async function mobileClick111(k){
     if(dest.origin!=='https://oauth.telegram.org'||dest.pathname!=='/auth')throw Error('Некоректна адреса Telegram');
     sessionStorage.setItem('oidc111',JSON.stringify({state:p.state,binding:p.binding}));location.assign(dest.href)
    });break;
+  case 'transfer114':
   case 'makePair111':
    await mobileAction111(async()=>{
-    const r=await api('mobile/pair/start',{}),out=$('pairOutput111');
+    const r=await api(k==='transfer114'?'mobile/transfer/start':'mobile/pair/start',{}),out=$('pairOutput111');
     if(!out)return;
     out.innerHTML='<b class="pairCode111">'+E(r.code.match(/.{4}/g).join(' '))+'</b><small>Діє 5 хвилин. Залишайтеся в обліковому записі.</small>';
+    if(k==='transfer114')out.innerHTML+='<p>Введіть код тільки на <b>'+E(new URL(r.url).hostname)+'</b> у розділі «Код із ОСУО». Він дозволяє додати ключ. Нікому його не передавайте.</p>';
     const code=out.firstChild;setTimeout(()=>{if(code.isConnected)out.textContent='Час дії коду минув'},300000)
    });break;
   default:
@@ -1520,7 +1538,7 @@ async function finishPhone111(){
  })
 }
 if('serviceWorker' in navigator&&location.protocol==='https:'){
- window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(e=>console.warn('OSUO 113: перевірте наявність sw.js поруч з index.html',e.name))},{once:true})
+ window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(e=>console.warn('OSUO 114: перевірте наявність sw.js поруч з index.html',e.name))},{once:true})
 }
 
 

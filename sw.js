@@ -1,8 +1,8 @@
 'use strict';
 // Only the static interface is stored. No API, form, OAuth callback or private documents.
-const version='osuo-113-1-'+self.registration.scope;
+const version='osuo-114-1-'+self.registration.scope;
 const home=new URL('./',self.registration.scope).href;
-const assets=['index.html','style.css?v=1130','app.js?v=1130','manifest.webmanifest','osuo-192.png','osuo-512.png','osuo-180.png'].map(x=>new URL(x,home).href);
+const assets=['index.html','style.css?v=1140','app.js?v=1140','manifest.webmanifest','osuo-192.png','osuo-512.png','osuo-180.png'].map(x=>new URL(x,home).href);
 self.addEventListener('install',ev=>ev.waitUntil((async()=>{
  const c=await caches.open(version);
  const request=url=>new Request(url,{cache:'reload',credentials:'omit'});
@@ -12,7 +12,7 @@ self.addEventListener('install',ev=>ev.waitUntil((async()=>{
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',ev=>ev.waitUntil((async()=>{
- for(const name of await caches.keys())if(name!==version&&(name.startsWith('osuo-111-')||name.startsWith('osuo-112-')||name.startsWith('osuo-113-'))&&name.endsWith(self.registration.scope))await caches.delete(name);
+ for(const name of await caches.keys())if(name!==version&&(name.startsWith('osuo-111-')||name.startsWith('osuo-112-')||name.startsWith('osuo-113-')||name.startsWith('osuo-114-'))&&name.endsWith(self.registration.scope))await caches.delete(name);
  await self.clients.claim();
 })()));
 self.addEventListener('fetch',ev=>{

@@ -18,11 +18,12 @@
  }
 })();
 </script>
+<link rel="preconnect" href="https://osuo.onrender.com" crossorigin>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./osuo-180.png">
 <link rel="icon" sizes="192x192" href="./osuo-192.png" type="image/png">
 <style>.splash111{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center}.splash111 img{border-radius:24%;animation:intro111 .45s ease-out}@keyframes intro111{from{opacity:.2;transform:scale(.86)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.splash111 img{animation:none}}</style>
-<link rel="stylesheet" href="./style.css?v=1130">
+<link rel="stylesheet" href="./style.css?v=1140">
 <script>
 (function(){
  function fail(message){if(document.documentElement.dataset.osuoReady==='true')return;var t=document.getElementById('boot-status');if(t)t.textContent=message;var b=document.getElementById('boot-retry');if(b)b.hidden=false;}
@@ -33,10 +34,11 @@
 </script>
 <script>
 if(!window.osuoCallback111&&!/^#(credential|school)=/.test(location.hash)&&(/tgWebApp/.test(location.hash+location.search)||window.Telegram?.WebApp?.initData||window.TelegramWebviewProxy||window.webkit?.messageHandlers?.performAction||(()=>{try{return !!JSON.parse(sessionStorage.getItem('__telegram__initParams')||'null')?.tgWebAppData}catch{return false}})())){
+ fetch('https://osuo.onrender.com/api/mobile/options',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'}).catch(()=>{});
  var sdk101=document.createElement('script');sdk101.id='telegram-sdk';sdk101.src='https://telegram.org/js/telegram-web-app.js';sdk101.async=true;document.head.appendChild(sdk101);
 }
 </script>
-<script id="osuo-app" src="./app.js?v=1130" defer></script>
+<script id="osuo-app" src="./app.js?v=1140" defer></script>
 </head>
 <body>
 <div class="app"><aside id="side"></aside><main id="main"><div class="splash111"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIuMDgiIHkxPSIuMDUiIHgyPSIuOCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMxMzJmNGEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODE4MmYiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icGFnZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjM2ZmZjQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2OGRmZDQiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjYmcpIi8+CjxwYXRoIGQ9Ik0yNTYgMTA3TDQyMiAxOTBMMjU2IDI3M0w5MCAxOTBaIiBmaWxsPSJ1cmwoI3BhZ2UpIi8+CjxwYXRoIGQ9Ik0xMTEgMjMybDEzMSA2NnYxMDhMMTExIDM0MHoiIGZpbGw9IiNlZmZhZmYiLz4KPHBhdGggZD0iTTI3MCAyOThsMTMxLTY2djEwOGwtMTMxIDY2eiIgZmlsbD0iIzkzYzlmZiIvPgo8cGF0aCBkPSJNMjU2IDE1OWw2MSAzMS02MSAzMS02MS0zMXoiIGZpbGw9IiMxMDI5NDQiLz4KPC9zdmc+Cg==" alt="" width="82" height="82"><h1>ОСУО</h1><p id="boot-status" role="status">Завантаження інтерфейсу… · 113</p><button id="boot-retry" type="button" class="secondary" hidden onclick="location.reload()">Повторити завантаження</button></div></main><nav id="bottom99" class="bottom" aria-label="Основна навігація"></nav></div>
