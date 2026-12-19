@@ -129,3 +129,73 @@ html[data-theme=dark] .tabs button.primary{background:#eef2f4;color:#171b1f;bord
 .cred-school100{font-weight:500}.verified100{display:flex;align-items:center;gap:9px;border-radius:16px;background:#d6f2e1;color:#116039;padding:13px;margin:21px 0 8px;font-weight:500}.invalid100{border-left:4px solid #b64236}
 .qr-card100{margin:15px auto;text-align:center;max-width:390px;padding:16px;background:#fff;color:#182f43;border-radius:22px}.qr-card100 img{width:min(100%,230px);height:auto;display:block;margin:0 auto;image-rendering:pixelated}.qr-card100 .field{text-align:left}.qr-card100 input{font-size:14px}.qr-card100 button{margin:5px}
 .custom-grid100{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin-top:16px}.custom-module100{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}.custom-module100 h2,.custom-module100 p{overflow-wrap:anywhere}.custom-module100 button{width:100%}.custom-module100 small{opacity:.75}.custom-field100{padding:14px;margin:12px 0;border:1px solid #7691a748;border-radius:18px}.custom-field100 button{display:block;margin-top:12px}.role-checks100{display:grid;gap:12px;margin:12px 0 22px}.role-checks100 label{display:flex;align-items:center;gap:10px}.role-checks100 input[type=checkbox],.custom-field100 input[type=checkbox]{width:20px;height:20px;accent-color:#28587e;flex:none}.panel summary{cursor:pointer;font-weight:600;padding:8px 0}#pdf-qr-controls100{border:1px solid #7b98b24d;border-radius:14px;padding:12px;margin:12px 0}#pdf-qr-controls100[hidden],#pdf-slot-wrap100[hidden],[data-options100][hidden]{display:none!important}
+
+/* 101. ОСУО — персональна картка учасника */
+.wallet101{width:min(100%,455px);margin:0 auto;line-height:1.38;--deep:#102d38}
+.wallet101 [hidden]{display:none!important}
+.wallet101 button,.wallet101 .a101{cursor:pointer;appearance:none;-webkit-appearance:none;margin:0;letter-spacing:0}
+.wallet101 :is(button,.file101):focus-visible,.file101:focus-within{outline:3px solid #01788e;outline-offset:2px}
+.wallet101 :is(h1,h2,h3,p,dd,dl,dt){margin:0}
+.wallet101 :is(h1,h2,h3){color:inherit}
+.wallet101 small,.wallet101 dt{display:block;font-size:12px;font-weight:400;line-height:1.45}
+.cred101,.pane101{position:relative;isolation:isolate;border:1px solid #ffffffc4;border-radius:32px;box-shadow:0 16px 46px #203e581a,inset 0 1px 1px #fff;padding:clamp(17px,4.8vw,25px);overflow:hidden}
+.cred101{color:#102d38;background:linear-gradient(142deg,#f8fefa 2%,#caebe9 45%,#dfdffa 90%);color-scheme:light}
+.cred101:before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 70% 30%,#fff7d7bb,transparent 34%),radial-gradient(ellipse at 40% 65%,#a7dcf298,transparent 40%),radial-gradient(circle at 65% 84%,#e7cbff8a,transparent 37%);animation:drift101 19s ease-in-out infinite alternate}
+.cred101:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-radial-gradient(ellipse 180px 235px at 120% 0%,#226e7119 0px,#226e7119 1px,transparent 1.5px,transparent 8px);mask-image:linear-gradient(223deg,#000,transparent 40%);-webkit-mask-image:linear-gradient(223deg,#000,transparent 40%)}
+@keyframes drift101{from{opacity:.55}to{opacity:1}}
+.wallet101 .ico{display:block;margin:0;flex:none;width:22px;height:22px;stroke-width:1.7}
+.cred101 header,.number101,.actions101,.a101,.key101>button,.edit-photo101{display:flex;align-items:center}
+.cred101 header{gap:11px}
+.logo101,.cred101 #edit101,.cred101 #copy101,.key-icon101{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;padding:0;color:inherit;background:#ffffff90}
+.logo101{width:45px;height:45px;border-radius:15px;background:#103842;color:white}
+.logo101 .ico{width:25px;height:25px}
+.cred101 #edit101{margin-left:auto}
+.cred101 h1{font-size:clamp(20px,5.8vw,25px);font-weight:600;letter-spacing:-.035em;line-height:1.25}
+.cred101 :is(small,dt){color:#385860}
+.id101{display:grid;grid-template-columns:36% minmax(0,1fr);gap:clamp(14px,4vw,20px);align-items:center;margin:24px 0 22px}
+.wallet101 .portrait101{padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;width:100%;aspect-ratio:3/4;border-radius:19px;border:1px solid #fffa;background:linear-gradient(150deg,#93d4d2,#94bacf 68%,#b2c6e5);color:#123746;box-shadow:0 4px 12px #17546b12}
+.portrait101 img{display:block;width:100%;height:100%;object-fit:cover}
+.portrait101 span{display:block;font:500 clamp(32px,10vw,47px)/1.2 var(--osuo-head);letter-spacing:-.055em}
+.cred101 .portrait101 small{font-size:11px;color:#102f40;text-decoration:underline;text-underline-offset:3px}
+.name101{min-width:0;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.name101 h2{font-size:clamp(21px,6.1vw,29px);font-weight:600;line-height:1.12;letter-spacing:-.035em}
+.post101{font-size:15px;font-weight:500;line-height:1.35}
+.org101{font-size:13px;line-height:1.45;color:#315460}
+.info101{display:flex;flex-wrap:wrap;gap:13px 19px}
+.info101>div{min-width:0;flex:1 1 max-content;max-width:100%}.info101>div+div{flex:1.6 1 max-content}
+.info101 dd{font-size:14px;overflow-wrap:anywhere;font-weight:500;margin-top:4px}
+.number101{justify-content:space-between;gap:9px;margin:17px 0 15px;padding-top:16px;border-top:1px solid #2550552a}
+.number101 strong{display:block;margin-top:4px;font-family:var(--osuo-head);font-size:clamp(19px,5vw,24px);font-weight:500;letter-spacing:.025em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cred101 #copy101{background:transparent}
+.key101>button{width:100%;text-align:left;background:#ffffff78;color:inherit;gap:11px;border:1px solid #ffffff70;border-radius:18px;padding:13px 12px}
+.key101>button>span:nth-child(2){min-width:0;flex:1;display:grid;gap:2px;overflow-wrap:anywhere}
+.key101>button>b,.key101 b{font-size:14px;font-weight:500;line-height:1.35}
+.key101 small{font-size:11px}.key101>button>.ico{width:17px;transition:transform .16s ease}.key101>button[aria-expanded=true]>.ico{transform:rotate(90deg)}
+.key-icon101{width:36px;height:36px;background:#ffffffad}
+.key-icon101.ok101{background:#c0edda;color:#125943}
+.wallet101 .a101{border-radius:17px;justify-content:center;gap:7px;padding:12px 14px;min-height:46px;font-size:14px;font-weight:500;text-align:center;overflow-wrap:anywhere;line-height:1.4;max-width:100%}
+.wallet101 .a101 .ico{width:19px;height:19px}
+.wallet101 .solid101{background:#103842;color:#fff;width:100%}
+.wallet101 .soft101{background:#ffffff8a;color:#103842}
+.wallet101 .return101{color:inherit;background:none;min-height:44px;font-size:13px}
+.actions101{margin-top:17px;gap:8px;flex-wrap:wrap}
+.actions101 .a101{flex:1 1 114px;padding:13px 6px;font-size:13px}
+.pane101{background:var(--glass-panel);margin:12px 0;display:grid;gap:12px;border-radius:23px;overflow-wrap:anywhere}
+.pane101 .hint101,.pane101 small{color:var(--muted);font-size:13px}
+.pane101 h2{font-size:22px}.pane101 h3{font-size:18px;margin-top:7px}
+.pane101 code{font-size:13px;overflow-wrap:anywhere;white-space:normal;padding:12px;background:#6097a319;border-radius:14px}
+.foot101{display:flex;justify-content:center;margin:9px 0}
+.edit101 .field{margin:0}.edit101 #clear101{justify-self:start;padding-left:0}
+.edit-photo101{gap:16px;flex-wrap:wrap}
+.edit-photo101 .portrait101{width:min(130px,41%);flex:none}
+.edit-photo101>div+div{flex:1;min-width:120px;display:grid;gap:7px}
+.file101{position:relative;overflow:hidden}.file101 input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.sharing101{text-align:center}.sharing101 img{display:block;width:min(100%,290px);margin:0 auto;border-radius:15px;image-rendering:pixelated}
+.sharing101 #count101{font-size:17px;font-variant-numeric:tabular-nums}
+#err101:not(:empty){color:#852b22;background:#ffede6;border-radius:16px;padding:12px;margin:12px 0;overflow-wrap:anywhere}
+@media (max-width:369px){.cred101,.pane101{padding:14px;border-radius:22px}.logo101{display:none}.wallet101 .a101{font-size:12px}.name101 h2{font-size:20px}.id101{gap:12px;margin:18px 0}.post101{font-size:14px}.actions101 .ico{display:none}.cred101 .portrait101 small{font-size:10px}.info101 dd{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.cred101:before{animation:none}}
+@media print{.wallet101{display:none}}
+
+
+.wallet101 .a101:disabled{cursor:wait;opacity:.65}.wallet101 .a101 span{min-width:0}.cred101 .number101>div{min-width:0}.pane101.edit101 .field input[type=date]{width:100%;min-width:0}.wallet101 .edit101{grid-template-columns:minmax(0,1fr)}.wallet101 .edit101 .field{min-width:0}
