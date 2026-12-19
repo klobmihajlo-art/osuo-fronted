@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ОСУО 2.0</title>
-<link rel="stylesheet" href="./style.css?v=1000">
+<link rel="stylesheet" href="./style.css?v=1010">
 <script>
 (function(){
  function fail(message){if(document.documentElement.dataset.osuoReady==='true')return;var t=document.getElementById('boot-status');if(t)t.textContent=message;var b=document.getElementById('boot-retry');if(b)b.hidden=false;}
@@ -13,10 +13,14 @@
  window.setTimeout(function(){fail('Інтерфейс не запустився. Перевірте публікацію GitHub Pages або повторіть завантаження.');},15000);
 })();
 </script>
-<script id="telegram-sdk" src="https://telegram.org/js/telegram-web-app.js" async></script>
-<script id="osuo-app" src="./app.js?v=1000" defer></script>
+<script>
+if(!/^#credential=/.test(location.hash)){
+ var sdk101=document.createElement('script');sdk101.id='telegram-sdk';sdk101.src='https://telegram.org/js/telegram-web-app.js';sdk101.async=true;document.head.appendChild(sdk101);
+}
+</script>
+<script id="osuo-app" src="./app.js?v=1010" defer></script>
 </head>
 <body>
-<div class="app"><aside id="side"></aside><main id="main"><h1>ОСУО</h1><p id="boot-status" role="status">Завантаження інтерфейсу… · 100</p><button id="boot-retry" type="button" class="secondary" hidden onclick="location.reload()">Повторити завантаження</button></main><nav id="bottom99" class="bottom" aria-label="Основна навігація"></nav></div>
+<div class="app"><aside id="side"></aside><main id="main"><h1>ОСУО</h1><p id="boot-status" role="status">Завантаження інтерфейсу… · 101</p><button id="boot-retry" type="button" class="secondary" hidden onclick="location.reload()">Повторити завантаження</button></main><nav id="bottom99" class="bottom" aria-label="Основна навігація"></nav></div>
 <div id="toast" class="toast" role="status" hidden></div>
 </body></html>
