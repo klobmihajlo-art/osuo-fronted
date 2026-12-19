@@ -1,5 +1,12 @@
 'use strict';
 const paths={home:'<path d="M3 10l9-7 9 7v10H3zM9 20v-7h6v7"/>',file:'<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0116 0v2"/>',bell:'<path d="M5 17h14l-2-4V8a5 5 0 00-10 0v5zM10 20h4"/>',school:'<path d="M3 21V9l9-6 9 6v12zM9 21v-6h6v6M8 10h.01M16 10h.01"/>',check:'<path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6"/>',search:'<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>',arrow:'<path d="M9 5l7 7-7 7"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>',refresh:'<path d="M20 8a8 8 0 10.5 7M20 3v5h-5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 6l9 7 9-7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',plus:'<path d="M12 4v16M4 12h16"/>',cloud:'<path d="M7 18H6a4 4 0 01-1-8 7 7 0 0113-1 4.5 4.5 0 01-1 9h-1M12 20V11m-4 4 4-4 4 4"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/>',alert:'<path d="M12 3L2 20h20zM12 9v5m0 3v.1"/>',qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-7v-3"/>',send:'<path d="M3 3l19 9-19 9 4-9zM7 12h15"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0114 0v2M16 5a3 3 0 010 6m2 3a5 5 0 014 5"/>',edit:'<path d="M4 20l5-1L20 8l-4-4L5 15zM13 7l4 4"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',megaphone:'<path d="M3 9v6h4l12 5V4L7 9zM7 15l2 6h3"/>'};
+Object.assign(paths,{
+ copy101:'<rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>',
+ back101:'<path d="M20 12H4m7-7-7 7 7 7"/>',
+ key101:'<circle cx="8" cy="15" r="5"/><path d="m12 12 9-9m-5 5 3 3m0-6 2 2"/>',
+ eye101:'<path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/>',
+ shield101:'<path d="M12 3 4 6v6q1 6 8 9 7-3 8-9V6Z"/><path d="M9 12h6"/>'
+});
 const icon=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${paths[n]||paths.file}</svg>`;
 
 
@@ -22,7 +29,7 @@ async function api(path,body,timeoutMs=90000){
   if(r.status===429)throw Error('Сервер тимчасово обмежує запити (HTTP 429). Повторіть після завершення обмеження.');
   if(!contentType.toLowerCase().includes('json'))throw Error('API ОСУО повернув не JSON (HTTP '+r.status+'). Можливо, Render ще запускається. Перевірте стан сервера та повторіть вхід.');
   const data=await r.json().catch(()=>null);
-  if(r.status===401&&token){token='';user=null;grants=[];page='home';frame(header('Сеанс завершено')+btn('Увійти через Telegram','login'));throw Error('Увійдіть повторно');}
+  if((r.status===401||(r.status===403&&path.startsWith('credential')&&['Обліковий запис заблоковано','Доступ не надано'].includes(data?.detail)))&&token){token='';user=null;grants=[];page='home';frame(header('Сеанс завершено')+btn('Увійти через Telegram','login'));throw Error('Увійдіть повторно');}
   if(!r.ok||data===null)throw Error(typeof data?.detail==='string'?data.detail:'Сервер повернув HTTP '+r.status+'. Спробуйте пізніше.');
   return data;
  }catch(e){if(e.name==='AbortError')throw Error('Сервер не відповів вчасно. Повторіть вхід.');if(e instanceof TypeError)throw Error('Не вдалося підключитися до сервера ОСУО. Перевірте мережу та налаштування CORS.');throw e;}
@@ -42,9 +49,9 @@ function tell(t){$('toast').textContent=t;$('toast').hidden=false;setTimeout(()=
 const bottomKeys=['home','services','documents','verify','profile'];
 const bottomLabels={home:'Головна',services:'Сервіси',documents:'Документи',verify:'Перевірка',profile:'Кабінет'};
 function navKeys(){return user?.verified&&(user.role==='head'||allowed('documents.view'))?bottomKeys:['home','services','verify','profile'];}
-function navActive(keys){if(keys.includes(page))return page;if(page==='sign'||page==='documentArchive'||page==='new-document'||page.startsWith('doc:'))return keys.includes('documents')?'documents':'services';return 'services';}
+function navActive(keys){if(page==='credential')return 'profile';if(keys.includes(page))return page;if(page==='sign'||page==='documentArchive'||page==='new-document'||page.startsWith('doc:'))return keys.includes('documents')?'documents':'services';return 'services';}
 function updateBottom(){const n=$('bottom99');if(!n)return;const keys=navKeys(),signature=keys.join(',');if(n.dataset.keys!==signature){n.innerHTML='<div class="nav-pill99" aria-hidden="true"></div>'+keys.map(k=>`<button type="button" class="nav-item" data-go="${k}">${icon(modules[k][1])}<span>${bottomLabels[k]}</span></button>`).join('');n.dataset.keys=signature;}n.style.setProperty('--nav-count',keys.length);const a=navActive(keys);n.style.setProperty('--nav-index',keys.indexOf(a));n.querySelectorAll('button').forEach(b=>{const on=b.dataset.go===a;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
-function frame(html){const side=logo+'<p class="fineprint">Версія 2.0 · незалежна недержавна система</p>'+['home','services','profile','verify'].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
+function frame(html){releaseHolder101();const side=logo+'<p class="fineprint">Версія 2.0 · незалежна недержавна система</p>'+['home','services','profile','verify'].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
  if(!$('content99'))$('main').innerHTML=`<div class="top">${logo}${btn('Профіль','profile','secondary')}</div><div id="content99"></div><footer>ОСУО · Незалежна недержавна система</footer>`;
  $('content99').innerHTML=html;updateBottom();}
 let lastMe=0, uiBusy=false;
@@ -358,7 +365,7 @@ async function showDocumentPreview(id,copy=false){
 // OSUO 100: data-driven registries and internal credential verification.
 const roles100=['deputy','admin','director','applicant'];
 const fieldTypes100={text:'Короткий текст',textarea:'Довгий текст',number:'Число',date:'Дата',select:'Список варіантів'};
-let customOffset100=0,customData100=null,credentialTimer100=null;
+let customOffset100=0,customData100=null;
 const credentialAllowed100=()=>['head','deputy','admin','director'].includes(user?.role);
 const attr100=v=>E(v??'');
 function internalNote100(){return '<p class="fineprint">Внутрішня система ОСУО · не державний документ і не посвідчення особи.</p>';}
@@ -374,26 +381,208 @@ function renderVerify100(){
  '<section class="panel"><h2>'+icon('file')+' Документ</h2>'+form('verify',field('id','Реєстраційний номер документа ОСУО'),'Перевірити документ')+'<div id="result" aria-live="polite"></div></section>'+
  '<section class="panel"><h2>'+icon('qr')+' Посвідчення</h2>'+btn('Сканувати QR посвідчення','credential-scan100')+'<p class="fineprint">У Telegram відкриється вбудований сканер. У браузері скористайтеся камерою телефона або вставте код чи посилання з посвідчення.</p>'+form('credential-check100','<label class="field">Код або посилання<input name="code" id="credential-check-input100" autocomplete="off" required maxlength="300"></label>','Перевірити посвідчення')+'<div id="credential-result100" aria-live="polite"></div></section>'+internalNote100());
 }
+let checkTicket101=0;
 async function verifyCredential100(code){
- const out=$('credential-result100');if(!out)return;out.textContent='Перевіряємо актуальний запис…';
+ const out=$('credential-result100');if(!out)return;const attempt=String(++checkTicket101);out.dataset.check=attempt;out.textContent='Перевіряємо актуальний запис…';
  try{
   const r=await api('credential/check',{code:credentialCode100(code)},30000);
-  if(!document.contains(out))return;
+  if(!document.contains(out)||out.dataset.check!==attempt)return;
   out.innerHTML=r.valid?credentialCard100(r,true)+'<p class="fineprint">Перевірено за реєстром ОСУО. Це не підтвердження особи за державними реєстрами.</p>':'<div class="notice invalid100">'+icon('alert')+' Код недійсний, прострочений або посвідчення відкликано.</div>';
- }catch(e){if(document.contains(out))out.textContent=e.message;}
+  if(r.valid&&r.expires){
+   const left=Math.min(300,r.expires-(r.server_time||Math.floor(Date.now()/1000)));
+   setTimeout(()=>{if(out.isConnected&&out.dataset.check===attempt)out.textContent='Термін перевірки минув. Попросіть новий QR.';},Math.max(0,left)*1000);
+  }
+ }catch(e){if(document.contains(out)&&out.dataset.check===attempt)out.textContent=e.message;}
+}
+// ОСУО 101. Owner-only data lives in the current screen, never in client storage.
+let holderCleanup101=null;
+function releaseHolder101(){
+ if(holderCleanup101){holderCleanup101();holderCleanup101=null;}
+}
+function briefDate101(value){
+ const m=String(value||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);
+ return m?m[3]+'.'+m[2]+'.'+m[1]:'Не вказано';
+}
+function initials101(name){
+ return String(name||'').trim().split(/\s+/u).slice(0,2).map(s=>Array.from(s)[0]||'').join('').toUpperCase()||'О';
+}
+function time101(stamp){
+ const d=new Date(typeof stamp==='number'?stamp*1000:stamp);
+ return Number.isFinite(d.getTime())?d.toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+}
+function action101(id,label,ico,style=''){
+ return '<button type="button" class="a101 '+style+'" id="'+id+'">'+(ico?icon(ico):'')+'<span>'+E(label)+'</span></button>';
+}
+function portraitView101(r){
+ return r.photo?'<img alt="Фото профілю" src="data:image/jpeg;base64,'+E(r.photo)+'">':'<span>'+E(initials101(r.name))+'</span>';
+}
+function card101(r,masked){
+ const role=r.role||'—';
+ const membership=r.school?'<span class="org101">'+E(r.school)+'</span>':'';
+ const reg=r.registration||'—';
+ return '<div class="cred101"><header><div class="logo101">'+icon('school')+'</div><div><h1>Посвідчення</h1><small>Внутрішній реєстр ОСУО</small></div>'+
+ '<button type="button" id="edit101" aria-label="Редагувати фото й дату народження">'+icon('edit')+'</button></header>'+
+ '<div class="id101"><button type="button" id="photo101" class="portrait101" aria-label="Змінити фото">'+portraitView101(r)+(r.photo?'':'<small>Додати фото</small>')+'</button><div class="name101"><h2>'+E(r.name)+'</h2><span class="post101">'+E(role)+'</span>'+membership+'</div></div>'+
+ '<dl class="info101"><div><dt>Дата народження</dt><dd>'+E(masked?'••.••.••••':briefDate101(r.birth_date))+'</dd></div>'+
+ '<div><dt>Електронна пошта</dt><dd>'+E(masked?'••••••@••••':r.email||'Не вказано')+'</dd></div></dl>'+
+ '<div class="number101"><div><small>Реєстраційний номер ОСУО</small><strong id="reg101">'+E(masked?'ОСУО-••••-••••':reg)+'</strong></div>'+
+ (masked?'':'<button type="button" id="copy101" aria-label="Скопіювати реєстраційний номер">'+icon('copy101')+'</button>')+'</div>'+
+ '<div class="key101" id="brief101"></div>'+
+ '<div class="actions101">'+action101('show101','Показати QR','qr','solid101')+action101('hide101',masked?'Показати дані':'Сховати дані',masked?'eye101':'shield101','soft101')+'</div></div>';
+}
+function keyHeading101(key,historical=false){
+ if(!key?.checked)return 'Ключ ще не перевірено';
+ if(historical&&key.state==='active')return 'Ключ був активний під час перевірки';
+ return ({active:'Активний ключ підтверджено',missing:'Активного ключа немає',unavailable:'Ключ не підтверджено'})[key.state]||'Статус невідомий';
+}
+async function preparePhoto101(file){
+ if(!file||!file.size||file.size>15000000)throw Error('Виберіть фото до 15 МБ.');
+ const raw=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const type=raw[0]===255&&raw[1]===216&&raw[2]===255?'image/jpeg':
+ [137,80,78,71,13,10,26,10].every((v,i)=>raw[i]===v)?'image/png':
+ String.fromCharCode(...raw.slice(0,4))==='RIFF'&&String.fromCharCode(...raw.slice(8))==='WEBP'?'image/webp':'';
+ if(!type)throw Error('Виберіть JPG, PNG або WebP. На iPhone можна експортувати фото як JPEG.');
+ const url=URL.createObjectURL(new Blob([file],{type}));
+ try{
+  const img=new Image();img.src=url;
+  try{await img.decode();}catch{throw Error('Не вдалося прочитати фото.');}
+  const w=img.naturalWidth,h=img.naturalHeight;
+  if(!w||!h||w*h>50000000)throw Error('Зменште роздільну здатність фото.');
+  const scale=Math.min(w/480,h/640),cw=480*scale,ch=640*scale;
+  const cv=document.createElement('canvas');cv.width=480;cv.height=640;
+  const ctx=cv.getContext('2d');if(!ctx)throw Error('Не вдалося підготувати фото.');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,480,640);ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,(w-cw)/2,(h-ch)/2,cw,ch,0,0,480,640);
+  return cv.toDataURL('image/jpeg',.9).split(',')[1];
+ }finally{URL.revokeObjectURL(url);}
+}
+async function copy101(value){
+ if(!value)return;
+ try{await navigator.clipboard.writeText(value);tell('Скопійовано');}
+ catch(_){const x=document.createElement('textarea');x.readOnly=true;x.value=value;document.body.append(x);x.select();
+ let done=false;try{done=document.execCommand('copy');}catch(_){}x.remove();
+ if(done)tell('Скопійовано');else window.prompt('Скопіюйте текст',value);}
 }
 async function renderCredential100(){
- const r=await api('credential');if(page!=='credential')return;
- frame(header('Моє посвідчення')+credentialCard100(r)+
- '<section class="panel"><h2>Показати QR для перевірки</h2><p>Код діє 5 хвилин. Той, кому ви його покажете, побачить ваше ім’я, внутрішню роль і заклад (для директора).</p>'+btn('Створити QR','credential-qr100')+'<div id="credential-code100"></div></section>'+btn('Перевірити посвідчення','verify','secondary'));
+ const session=token;
+ const r=await api('credential');
+ if(page!=='credential'||token!==session)return;
+ if(!r.registration)throw Error('Потрібне оновлення сервера ОСУО №101.');
+ frame('<section class="wallet101" id="wallet101"></section>');
+ const root=$('wallet101');
+ let stopClock=null,masked=false,drift=0,closed=false,keyBusy=false;
+ const active=()=>!closed&&root.isConnected&&page==='credential'&&token===session;
+ function syncClock(x){if(x.server_time)drift=x.server_time-Math.floor(Date.now()/1000);}
+ syncClock(r);
+ const now=()=>Math.floor(Date.now()/1000)+drift;
+ const clearClock=()=>{clearInterval(stopClock);stopClock=null;};
+ holderCleanup101=()=>{clearClock();closed=true;};
+ function showError(e){if(active()){const out=$('err101');if(out)out.textContent=e.message;else tell(e.message);}}
+ const backButton=()=>action101('back101','До посвідчення','back101','return101');
+ function content(html){clearClock();root.innerHTML=html+'<div id="err101" role="alert"></div>';}
+ function main(){
+  if(!active())return;
+  content(card101(r,masked)+'<section id="details101" class="pane101" hidden></section>'+
+   '<div class="foot101">'+action101('verify101','Перевірити інше посвідчення','search','return101')+'</div>');
+  $('edit101').onclick=()=>edit(false);$('photo101').onclick=()=>edit(true);
+  $('hide101').onclick=()=>{masked=!masked;main();$('hide101').focus({preventScroll:true});};
+  if($('copy101'))$('copy101').onclick=()=>copy101(r.registration);
+  $('show101').onclick=()=>qr(false);
+  $('verify101').onclick=()=>navigate99('verify').catch(e=>tell(e.message));
+  keyPanel(false);
+ }
+ function keyPanel(open){
+  if(!active()||!$('brief101'))return;
+  clearClock();
+  const k=r.key||{},s=r.signature,historical=Boolean(k.checked&&(now()-k.checked>=300||k.checked>now()+30)),good=k.state==='active'&&k.checked&&!historical;
+  const when=k.checked?'Стан на '+time101(k.checked):'Перевірити в реєстрі МЦО';
+  if(good)stopClock=setTimeout(()=>{if(active()&&$('brief101'))keyPanel(!$('details101').hidden);},Math.max(1,k.checked+301-now())*1000);
+  $('brief101').innerHTML='<button type="button" aria-controls="details101" aria-expanded="'+open+'" id="key101"><span class="key-icon101 '+(good?'ok101':'')+'">'+icon(good?'check':'key101')+'</span><span><small>МЦО Е-Підпис</small><b>'+E(keyHeading101(k,historical))+'</b><small>'+E(when)+'</small></span>'+icon('arrow')+'</button>';
+  const pane=$('details101');pane.hidden=!open;
+  $('key101').onclick=()=>{keyPanel(!open);if(!open)pane.scrollIntoView({behavior:'auto',block:'nearest'});};
+  if(!open){pane.replaceChildren();return;}
+  pane.innerHTML='<h2>Мій ключ МЦО</h2><p>'+E(keyHeading101(k,historical))+'</p>'+
+   (k.checked?'<small>Стан на '+E(time101(k.checked))+'</small>':'')+
+   (k.fingerprint?'<p>Відбиток відкритого ключа · SHA-256</p><code>'+E(k.fingerprint)+'</code>':'')+
+   '<p class="hint101">Перевірка показує реєстрацію активного ключа в МЦО. Наявність приватного ключа на цьому пристрої перевіряє застосунок МЦО.</p>'+
+   action101('refresh101',keyBusy?'Перевіряємо…':'Перевірити мій ключ','refresh','solid101')+
+   '<h3>Останній перевірений підпис</h3>'+
+   (s?'<p>'+E(s.registration_number||'Без номера')+' · '+E(s.signature_valid===1?'Підтверджено':s.signature_valid===0?'Недійсний':'Стан невідомий')+'</p><small>Синхронізація ОСУО · '+E(time101(s.checked_at))+'</small>':'<p class="hint101">У ОСУО немає синхронізованого підпису для вашого профілю.</p>')+
+   '<p class="hint101">Підпис документа міг бути створений попереднім ключем.</p>';
+  $('refresh101').disabled=keyBusy;
+  $('refresh101').onclick=async()=>{
+   if(keyBusy)return;
+   if(k.retry_at>now()){tell('Наступна перевірка через '+(k.retry_at-now())+' с.');return;}
+   $('err101').textContent='';keyBusy=true;keyPanel(true);
+   try{const result=await api('credential/key-status',{},35000);if(!active())return;syncClock(result);r.key=result.key;}
+   catch(e){showError(e);}
+   finally{keyBusy=false;if(active()&&$('brief101'))keyPanel(!$('details101').hidden);}
+  };
+ }
+ function edit(focusPhoto){
+  if(!active())return;
+  content(backButton()+'<form class="pane101 edit101" id="form101"><h2>Дані посвідчення</h2>'+
+   '<div class="edit-photo101"><div class="portrait101" id="preview101">'+portraitView101(r)+'</div><div>'+
+   '<label class="a101 soft101 file101">Вибрати фото<input id="pick101" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"></label>'+
+   action101('remove101','Прибрати фото','','return101')+'</div></div>'+
+   '<label class="field">Дата народження<input id="dob101" type="date" min="1900-01-01" value="'+E(r.birth_date||'')+'"></label>'+
+   action101('clear101','Прибрати дату','','return101')+
+   '<p class="hint101">Фото й дата необов’язкові. Вони зберігаються в профілі ОСУО й не передаються під час перевірки QR. Роль, заклад та підтверджена пошта беруться з облікового запису.</p>'+
+   '<button class="a101 solid101" type="submit" id="save101">Зберегти зміни</button></form>');
+  const form=$('form101'),input=$('pick101'),save=$('save101'),remove=$('remove101');
+  let selected=null,drop=false,job=0;
+  const valid=()=>active()&&form.isConnected;
+  $('back101').onclick=main;
+  remove.hidden=!r.photo;
+  $('clear101').onclick=()=>{$('dob101').value='';};
+  input.onchange=async()=>{
+   const file=input.files[0];if(!file)return;
+   const ticket=++job;save.disabled=true;$('err101').textContent='';
+   try{
+    const jpg=await preparePhoto101(file);
+    if(!valid()||ticket!==job)return;
+    selected=jpg;drop=false;remove.hidden=false;$('preview101').innerHTML=portraitView101({photo:selected});
+   }catch(e){if(valid()&&ticket===job)showError(e);}
+   finally{if(valid()&&ticket===job){input.value='';save.disabled=false;}}
+  };
+  remove.onclick=()=>{job++;save.disabled=false;selected=null;drop=true;remove.hidden=true;input.value='';$('preview101').innerHTML=portraitView101({name:r.name});};
+  form.onsubmit=async e=>{
+   e.preventDefault();if(save.disabled)return;save.disabled=true;
+   const data={revision:r.revision,birth_date:$('dob101').value||null,remove_photo:drop,photo:selected};
+   for(const item of form.elements)item.disabled=true;
+   $('back101').disabled=true;
+   try{const result=await api('credential/profile',data);if(!valid())return;Object.assign(r,result);syncClock(result);main();tell('Дані збережено');}
+   catch(e){if(valid())showError(e);}
+   finally{if(valid()){for(const item of form.elements)item.disabled=false;$('back101').disabled=false;}}
+  };
+  if(focusPhoto)input.click();
+ }
+ async function qr(confirmed){
+  if(!active())return;
+  if(!confirmed){
+   content(backButton()+'<section class="pane101"><h2>Перевірка за QR</h2><p>Протягом 5 хвилин за посиланням можна перевірити ім’я, посаду й заклад. Інші дані залишаться у вашому кабінеті.</p>'+action101('issue101','Створити QR','qr','solid101')+'</section>');
+   $('back101').onclick=main;$('issue101').onclick=()=>qr(true);return;
+  }
+  const issue=$('issue101');if(!issue||issue.disabled)return;issue.disabled=true;$('back101').disabled=true;
+  try{
+   const q=await api('credential/qr',{});
+   if(!active()||!issue.isConnected)return;
+   syncClock(q);
+   content('<section class="pane101 sharing101"><h2>QR посвідчення</h2><img alt="QR перевірки ОСУО" src="data:image/png;base64,'+E(q.qr)+'"><p id="count101"></p>'+
+    action101('link101','Скопіювати посилання','copy101','soft101')+action101('end101','Закрити доступ','lock','solid101')+
+    '<p class="hint101">Якщо вийти з цього екрана, посилання діятиме до завершення відліку.</p></section>');
+   $('link101').onclick=()=>copy101(q.url);
+   $('end101').onclick=async()=>{const b=$('end101');b.disabled=true;try{await api('credential/revoke',{});if(active()&&b.isConnected){main();tell('Доступ за QR закрито');}}catch(e){showError(e);b.disabled=false;}};
+   const tick=()=>{if(!active()||!$('count101'))return clearClock();const left=q.expires-now();
+    if(left<=0){main();tell('Термін дії QR минув');return;}
+    $('count101').textContent='Код діє ще '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');};
+   stopClock=setInterval(tick,1000);tick();
+  }catch(e){if(active()&&issue.isConnected){showError(e);issue.disabled=false;$('back101').disabled=false;}}
+ }
+ main();
 }
-function showCredentialQR100(r){
- const out=$('credential-code100');if(!out)return;
- clearInterval(credentialTimer100);
- out.innerHTML='<div class="qr-card100"><img alt="QR перевірки посвідчення" src="data:image/png;base64,'+E(r.qr)+'"><p id="credential-count100" role="status"></p><label class="field">Посилання для перевірки<input id="credential-url100" readonly value="'+E(r.url)+'"></label>'+btn('Скопіювати посилання','credential-copy100','secondary')+btn('Закрити доступ','credential-revoke100','secondary')+'</div>';
- const tick=()=>{const t=$('credential-count100');if(!t){clearInterval(credentialTimer100);return;}const left=Math.max(0,r.expires-Math.floor(Date.now()/1000));if(!left){clearInterval(credentialTimer100);out.innerHTML='<div class="notice">Термін QR минув. Створіть новий код.</div>';return;}t.textContent='Дійсний ще '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');};
- tick();credentialTimer100=setInterval(tick,1000);
-}
+
+
 async function renderCustomModules100(){
  const rows=await api('custom-modules');
  frame(header('Власні модулі','Налаштовані форми та реєстри')+(user.role==='head'?btn('Створити модуль','custom-new100'):'')+
@@ -454,9 +643,6 @@ async function click100(k){
   try{tg.showScanQrPopup({text:'Наведіть камеру на QR внутрішнього посвідчення ОСУО'},raw=>{try{const code=credentialCode100(raw);if(page==='verify')void verifyCredential100(code);return true;}catch(_){tell('Це не QR посвідчення ОСУО');return false;}});}catch(_){tell('Не вдалося відкрити сканер. Скористайтеся камерою телефона або вставте код.');}
   return true;
  }
- if(k==='credential-qr100'){showCredentialQR100(await api('credential/qr',{}));return true;}
- if(k==='credential-copy100'){const i=$('credential-url100');i.select();try{await navigator.clipboard.writeText(i.value);tell('Посилання скопійовано');}catch(_){tell('Скопіюйте виділене посилання');}return true;}
- if(k==='credential-revoke100'){await api('credential/revoke',{});clearInterval(credentialTimer100);$('credential-code100').innerHTML='<p>Доступ за QR закрито.</p>';return true;}
  if(k.startsWith('custom-open100:'))customOffset100=0;
  if(k.startsWith('custom-archive100:')){const [,mid,rev,archive]=k.split(':');if(!confirm(archive==='1'?'Архівувати модуль без видалення записів?':'Відновити модуль?'))return true;await api('custom-modules/'+mid+'/archive',{archived:archive==='1',revision:Number(rev)});await render();return true;}
  if(k.startsWith('custom-recordarchive100:')){const [,rid,arch]=k.split(':');if(!confirm(arch==='1'?'Архівувати запис?':'Відновити запис?'))return true;await api('custom-modules/'+customData100.module.id+'/records/'+rid+'/archive',{archived:arch==='1',revision:customData100.module.revision});await render();return true;}
@@ -476,7 +662,7 @@ async function boot991(){
   const deep=location.hash.match(/^#credential=([A-Za-z0-9_-]{43})$/);if(deep){page='verify';history.replaceState(null,'',location.pathname+location.search);}
   await render();
   document.documentElement.dataset.osuoReady='true';
-  if(deep){void verifyCredential100(deep[1]);return;}
+  if(deep){void verifyCredential100(deep[1]);$('credential-result100')?.scrollIntoView({block:'center'});return;}
  }catch(e){
   console.error('OSUO boot',e);
   if(boot){boot.textContent='Помилка запуску ОСУО: '+String(e.message||e); const retry=document.createElement('button');retry.textContent='Перезавантажити';retry.onclick=()=>location.reload();boot.append(retry);}
