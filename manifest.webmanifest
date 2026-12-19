@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "ОСУО · Освіта",
+  "short_name": "ОСУО",
+  "description": "Кабінет школи, посвідчення та документи ОСУО",
+  "lang": "uk",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e4f2f4",
+  "theme_color": "#e4f2f4",
+  "icons": [
+    {"src":"./osuo-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"./osuo-512.png","type":"image/png","sizes":"512x512"},
+    {"src":"./osuo-512.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
+  ]
+}
