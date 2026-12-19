@@ -276,3 +276,54 @@ html[data-theme=dark] .switcher110{background:#2d3945}
  .quick110 .jump110{padding:11px}
 }
 
+
+/* Mobile access and WebAuthn */
+.signedOut111 .app{display:grid!important;grid-template-columns:1fr!important;place-items:center;min-height:100vh;min-height:100dvh;margin:auto;max-width:none}
+.signedOut111 .app aside,.signedOut111 #bottom99{display:none!important}
+.signedOut111 main{width:100%;max-width:480px;padding:max(22px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));color:#102237}
+.sign111{width:100%;margin:auto;animation:in111 .24s ease-out}
+@keyframes in111{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.brand111{display:flex;align-items:center;gap:13px;margin:0 6px 24px}
+.brand111 img{border-radius:14px;box-shadow:0 5px 14px #20365522}
+.brand111 strong,.brand111 small{display:block}.brand111 strong{font:500 28px/1.04 var(--osuo-head);letter-spacing:-1px}.brand111 small{font-size:12px;color:#344f65;margin-top:4px}
+.sheet111,.approve111{border-radius:30px;background:linear-gradient(145deg,#fffffff5,#f4f9ffdc);border:1px solid #fff;padding:clamp(18px,5vw,30px);box-shadow:0 18px 60px #142f5212}
+.sheet111 h1,.approve111 h2{font:500 clamp(25px,6.7vw,31px)/1.16 var(--osuo-head);letter-spacing:-.035em;color:#102237;margin:0 0 10px}
+.sheet111 p,.approve111 p,.install111 p{color:#445568;font-size:14px;line-height:1.55;margin:0 0 18px;overflow-wrap:anywhere}
+.sign111 button,.approve111 button{min-height:46px;touch-action:manipulation}
+.sheet111 button.primary,.approve111 button.primary{font-size:15px;padding:15px 18px;border-radius:17px;background:#11273d;color:white;margin:0;width:100%;line-height:1.4;border:0}
+.sheet111 .primary+.primary{margin-top:8px}
+.sheet111 .keyBtn111{display:flex;justify-content:center;align-items:center;gap:10px}
+.keyBtn111 svg{width:23px;height:23px;flex-shrink:0}
+.options111{display:grid;gap:1px;margin:14px 0 12px}
+.option111{display:flex;align-items:center;width:100%;gap:14px;background:transparent;border:0;padding:15px 3px;color:#102237;text-align:left}
+.option111+.option111{border-top:1px solid #1a355121}
+.option111 span{flex:1;font-size:15px;font-weight:500}
+.option111 small{display:block;font-weight:400;font-size:12px;color:#526378;margin-top:3px}
+.option111 svg:first-child{height:23px;width:23px}.option111 svg:last-child{height:16px;width:16px;color:#617890}
+.option111:active{background:#deedf5;border-radius:12px}
+.sheet111 .guide111{font-size:12px;margin:4px 0 0}
+.sign111 .back111,.approve111 .back111,.install111 summary{background:transparent;color:#17394f;border:0;padding:5px 0;font-size:14px;font-weight:500;cursor:pointer}
+.sign111 .back111{margin:0 0 8px}
+.sign111 .other111{margin:12px auto 10px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-around;gap:4px 12px}
+.sign111 .other111>.back111{margin:0}
+.install111{margin:9px 0}.install111[open]{flex-basis:100%;background:#ffffffbd;padding:14px 18px;border-radius:20px}
+.install111 summary{display:flex;align-items:center;gap:6px;min-height:36px}
+.install111[open] summary{margin-bottom:10px}
+.install111 summary svg{width:17px;height:17px}
+.about111{display:block;text-align:center;font-size:11px;color:#364c61}
+#problem111:not(:empty),#offline111:not([hidden]){display:block;font-size:13px;padding:11px 13px;line-height:1.45;background:#fff0e1;border-radius:14px;color:#773513;margin-top:12px}
+#progress111:not(:empty){margin-top:10px;font-size:13px}
+.sign111[aria-busy=true] .sheet111 button{opacity:.65;pointer-events:none}
+.sign111 .panel{background:none!important;box-shadow:none!important;border:none;padding:0;margin:0 0 10px!important}
+.sign111 input{background:#f8fbff!important;color:#102237!important;font-size:16px!important;width:100%;min-width:0}
+.sign111 .field{color:#203854}.sign111 input[name=code]{letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.sign111 .field input{margin:8px 0 10px}
+.approve111{max-width:min(92vw,390px);padding:25px;margin:auto;color:#102237;background:#f5fbff}
+.approve111::backdrop{background:#0d1b2f75}.approve111 .signIcon111{background:#caf0e9;display:grid;place-items:center;border-radius:18px;width:52px;height:52px;margin-bottom:20px}
+.approve111 .ico{width:28px;height:28px}.approve111 h2{font-size:23px}
+.url111{display:block;overflow-wrap:anywhere;font-size:13px;margin:13px 0}
+.pairCode111{font:500 clamp(18px,5vw,26px)/1.4 var(--osuo-head);letter-spacing:.075em;margin:12px 0;display:block;font-variant-numeric:tabular-nums;user-select:all;-webkit-user-select:all}
+.savedKey111{border-top:1px solid #8aa1be50;padding:12px 0}
+@media(prefers-reduced-motion:reduce){.sign111,.splash111{animation:none}}
+@media(max-width:350px){.signedOut111 main{padding-left:12px;padding-right:12px}.sheet111 .keyBtn111{font-size:13px;padding:13px}.option111 span{font-size:14px}.option111{gap:10px}}
+
