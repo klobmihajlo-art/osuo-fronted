@@ -53,7 +53,7 @@ const bottomLabels={home:'Головна',services:'Сервіси',documents:'�
 function navKeys(){return user?.verified&&(user.role==='head'||allowed('documents.view'))?bottomKeys:['home','services','verify','profile'];}
 function navActive(keys){if(page==='credential')return 'profile';if(keys.includes(page))return page;if(page==='sign'||page==='documentArchive'||page==='new-document'||page.startsWith('doc:'))return keys.includes('documents')?'documents':'services';return 'services';}
 function updateBottom(){const n=$('bottom99');if(!n)return;const keys=navKeys(),signature=keys.join(',');if(n.dataset.keys!==signature){n.innerHTML='<div class="nav-pill99" aria-hidden="true"></div>'+keys.map(k=>`<button type="button" class="nav-item" data-go="${k}">${icon(modules[k][1])}<span>${bottomLabels[k]}</span></button>`).join('');n.dataset.keys=signature;}n.style.setProperty('--nav-count',keys.length);const a=navActive(keys);n.style.setProperty('--nav-index',keys.indexOf(a));n.querySelectorAll('button').forEach(b=>{const on=b.dataset.go===a;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
-function frame(html){document.body.classList.remove('signedOut111');releaseHolder101();const side=logo+'<p class="fineprint">Версія 112 · незалежна недержавна система</p>'+['home','services','profile','verify',...(user?.verified?allowed110():[])].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).filter(noCustom110).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().filter(noCustom110).map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).filter(noCustom110).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
+function frame(html){document.body.classList.remove('signedOut111');releaseHolder101();const side=logo+'<p class="fineprint">Версія 113 · незалежна недержавна система</p>'+['home','services','profile','verify',...(user?.verified?allowed110():[])].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).filter(noCustom110).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().filter(noCustom110).map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).filter(noCustom110).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
  if(!$('content99'))$('main').innerHTML=`<div class="top">${logo}${btn('Профіль','profile','secondary')}</div><div id="content99"></div><footer>ОСУО · Незалежна недержавна система</footer>`;
  $('content99').innerHTML=html;updateBottom();}
 let lastMe=0, uiBusy=false;
@@ -976,6 +976,7 @@ const apple111=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform
 const supp111=()=>!!(window.isSecureContext&&window.PublicKeyCredential&&navigator.credentials?.create&&navigator.credentials?.get);
 
 // ОСУО 112. Persistent storage holds a public credential selector only.
+const logoURL113='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIuMDgiIHkxPSIuMDUiIHgyPSIuOCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMxMzJmNGEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODE4MmYiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icGFnZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjM2ZmZjQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2OGRmZDQiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjYmcpIi8+CjxwYXRoIGQ9Ik0yNTYgMTA3TDQyMiAxOTBMMjU2IDI3M0w5MCAxOTBaIiBmaWxsPSJ1cmwoI3BhZ2UpIi8+CjxwYXRoIGQ9Ik0xMTEgMjMybDEzMSA2NnYxMDhMMTExIDM0MHoiIGZpbGw9IiNlZmZhZmYiLz4KPHBhdGggZD0iTTI3MCAyOThsMTMxLTY2djEwOGwtMTMxIDY2eiIgZmlsbD0iIzkzYzlmZiIvPgo8cGF0aCBkPSJNMjU2IDE1OWw2MSAzMS02MSAzMS02MS0zMXoiIGZpbGw9IiMxMDI5NDQiLz4KPC9zdmc+Cg==';
 const tgContext112=()=>Boolean(window.Telegram?.WebApp?.initData||$('telegram-sdk'));
 const app112=()=>standalone111()&&!tgContext112();
 const storageKey112='osuo.mobile.credential.'+new URL('.',location.href).pathname;
@@ -1038,6 +1039,11 @@ async function phoneOption112(){
  if(!spot||!navigator.onLine)return;
  try{
   const r=await api('mobile/options',undefined,45000);
+  if(spot.isConnected&&r.passkeys===false){
+   document.querySelector('.sign111 [data-go="pass111"]')?.remove();
+   const intro=spot.closest('.sheet111')?.querySelector('p');
+   if(intro)intro.textContent='Вхід за ключем тимчасово недоступний. Оберіть інший спосіб входу.';
+  }
   if(spot.isConnected&&r.phone&&r.origin===location.origin)spot.innerHTML=action111('phone111','phone111','Номер телефону','Підтвердження в Telegram')
  }catch{}
 }
@@ -1162,7 +1168,7 @@ let linkedKeys112=[];
 async function offer112(){
  const session=token;
  prep112=null;
- const hero='<div class="brand111"><img src="./osuo-192.png" width="48" height="48" alt=""><strong>ОСУО</strong></div>';
+ const hero='<div class="brand111"><img src="'+logoURL113+'" width="48" height="48" alt=""><strong>ОСУО</strong></div>';
  document.body.classList.add('signedOut111');
  $('side').replaceChildren();delete $('side').dataset.signature;
  $('main').innerHTML='<div class="sign111">'+hero+'<section class="sheet111"><div class="badge112">'+icon('face111')+'</div>'+
@@ -1172,6 +1178,7 @@ async function offer112(){
  try{
   const r=await api('mobile/security',undefined,30000);
   if(token!==session||!area.isConnected)return;
+  if(r.passkeys===false){await complete112();tell('Налаштування ключа тимчасово недоступне.');return}
   if(r.origin!==location.origin)throw Error('Використайте основну адресу ОСУО.');
   const platform=window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable;
   if(platform&&!await platform.call(window.PublicKeyCredential))throw Error('Налаштуйте розблокування телефона та менеджер ключів доступу.');
@@ -1241,7 +1248,7 @@ function cover112(){
  if(!active112||!user?.verified||!token||!app112()||authBusy112||$('veil112'))return;
  hiddenAt112=Date.now();
  const v=document.createElement('dialog');v.id='veil112';v.className='veil112';
- v.innerHTML='<img src="./osuo-192.png" width="62" height="62" alt="ОСУО">';
+ v.innerHTML='<img src="'+logoURL113+'" width="62" height="62" alt="ОСУО">';
  v.oncancel=e=>e.preventDefault();
  document.body.appendChild(v);
  document.body.classList.add('covered112');
@@ -1330,7 +1337,7 @@ function intro111(view='start',problem=''){
  document.body.classList.add('signedOut111');
  const tg=tgContext112(),known=app112()&&supp111()&&remembered112();
  prep112=null;releaseHolder101();clearVeil112();
- const hero=`<div class="brand111"><img src="./osuo-192.png" width="48" height="48" alt=""><div><strong>ОСУО</strong><small>Управління освітою</small></div></div>`;
+ const hero=`<div class="brand111"><img src="${logoURL113}" width="48" height="48" alt=""><div><strong>ОСУО</strong><small>Управління освітою</small></div></div>`;
  let content='';
  if(view==='pair'){
   content=`<h1>Підключити пристрій</h1><p>Увійдіть у мініапку ОСУО в Telegram. У розділі «Безпека» натисніть «Створити код». Введіть його тут протягом 5 хвилин.</p>`+
@@ -1435,9 +1442,9 @@ async function step111(data,path,body,ms){
  return api(path,body,ms,r.proof)
 }
 function securePanel111(r){
- const own=location.origin===r.origin&&supp111();
+ const own=r.passkeys!==false&&location.origin===r.origin&&supp111();
  const device=apple111?'Мій пристрій Apple':/android/i.test(navigator.userAgent)?'Мій Android':'Мій пристрій';
- const add=own?form('register111',input110('label','Назва ключа',device,'text','maxlength="45" required'),'Додати ключ доступу'):'<p>Для реєстрації ключа відкрийте ОСУО в основному браузері.</p>';
+ const add=r.passkeys===false?'<p>Додавання ключів тимчасово недоступне на сервері.</p>':own?form('register111',input110('label','Назва ключа',device,'text','maxlength="45" required'),'Додати ключ доступу'):'<p>Для реєстрації ключа відкрийте ОСУО в основному браузері.</p>';
  const quick=app112()&&own?panel110('Швидкий вхід',remembered112()?
   '<p>Цей застосунок запам’ятав ваш ключ. Після хвилини у фоні знову знадобиться розблокування.</p>'+btn('Вимкнути на цьому пристрої','unlink112','secondary full'):
   '<p>Підтверджуйте повторний вхід на цьому телефоні.</p>'+btn('Налаштувати швидкий вхід','setup112','primary full')):'';
@@ -1513,7 +1520,7 @@ async function finishPhone111(){
  })
 }
 if('serviceWorker' in navigator&&location.protocol==='https:'){
- window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{})},{once:true})
+ window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(e=>console.warn('OSUO 113: перевірте наявність sw.js поруч з index.html',e.name))},{once:true})
 }
 
 
