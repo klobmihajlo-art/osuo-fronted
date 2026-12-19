@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./osuo-180.png">
 <link rel="icon" sizes="192x192" href="./osuo-192.png" type="image/png">
 <style>.splash111{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center}.splash111 img{border-radius:24%;animation:intro111 .45s ease-out}@keyframes intro111{from{opacity:.2;transform:scale(.86)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.splash111 img{animation:none}}</style>
-<link rel="stylesheet" href="./style.css?v=1110">
+<link rel="stylesheet" href="./style.css?v=1120">
 <script>
 (function(){
  function fail(message){if(document.documentElement.dataset.osuoReady==='true')return;var t=document.getElementById('boot-status');if(t)t.textContent=message;var b=document.getElementById('boot-retry');if(b)b.hidden=false;}
@@ -32,13 +32,13 @@
 })();
 </script>
 <script>
-if(!window.osuoCallback111&&!/^#(credential|school)=/.test(location.hash)&&(/tgWebApp/.test(location.hash+location.search)||window.Telegram?.WebApp||window.TelegramWebviewProxy||window.webkit?.messageHandlers?.performAction||(()=>{try{return !!sessionStorage.getItem('__telegram__initParams')}catch{return false}})())){
+if(!window.osuoCallback111&&!/^#(credential|school)=/.test(location.hash)&&(/tgWebApp/.test(location.hash+location.search)||window.Telegram?.WebApp?.initData||window.TelegramWebviewProxy||window.webkit?.messageHandlers?.performAction||(()=>{try{return !!JSON.parse(sessionStorage.getItem('__telegram__initParams')||'null')?.tgWebAppData}catch{return false}})())){
  var sdk101=document.createElement('script');sdk101.id='telegram-sdk';sdk101.src='https://telegram.org/js/telegram-web-app.js';sdk101.async=true;document.head.appendChild(sdk101);
 }
 </script>
-<script id="osuo-app" src="./app.js?v=1110" defer></script>
+<script id="osuo-app" src="./app.js?v=1120" defer></script>
 </head>
 <body>
-<div class="app"><aside id="side"></aside><main id="main"><div class="splash111"><img src="./osuo-192.png" alt="" width="82" height="82"><h1>ОСУО</h1><p id="boot-status" role="status">Завантаження інтерфейсу… · 111</p><button id="boot-retry" type="button" class="secondary" hidden onclick="location.reload()">Повторити завантаження</button></div></main><nav id="bottom99" class="bottom" aria-label="Основна навігація"></nav></div>
+<div class="app"><aside id="side"></aside><main id="main"><div class="splash111"><img src="./osuo-192.png" alt="" width="82" height="82"><h1>ОСУО</h1><p id="boot-status" role="status">Завантаження інтерфейсу… · 112</p><button id="boot-retry" type="button" class="secondary" hidden onclick="location.reload()">Повторити завантаження</button></div></main><nav id="bottom99" class="bottom" aria-label="Основна навігація"></nav></div>
 <div id="toast" class="toast" role="status" hidden></div>
 </body></html>
