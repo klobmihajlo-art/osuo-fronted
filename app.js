@@ -26,10 +26,10 @@ async function api(path,body,timeoutMs=90000){
  try{
   const r=await fetch(apiBase+'/api/'+path,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{}),cache:'no-store',credentials:'omit',signal:ctl.signal});
   const contentType=r.headers.get('content-type')||'';
-  if(r.status===429)throw Error('Сервер тимчасово обмежує запити (HTTP 429). Повторіть після завершення обмеження.');
+  if(r.status===429&&path!=='hub/unlock')throw Error('Сервер тимчасово обмежує запити (HTTP 429). Повторіть після завершення обмеження.');
   if(!contentType.toLowerCase().includes('json'))throw Error('API ОСУО повернув не JSON (HTTP '+r.status+'). Можливо, Render ще запускається. Перевірте стан сервера та повторіть вхід.');
   const data=await r.json().catch(()=>null);
-  if((r.status===401||(r.status===403&&path.startsWith('credential')&&['Обліковий запис заблоковано','Доступ не надано'].includes(data?.detail)))&&token){token='';user=null;grants=[];page='home';frame(header('Сеанс завершено')+btn('Увійти через Telegram','login'));throw Error('Увійдіть повторно');}
+  if((r.status===401||(r.status===403&&path.startsWith('credential')&&['Обліковий запис заблоковано','Доступ не надано'].includes(data?.detail)))&&token){token='';user=null;reset110();grants=[];page='home';frame(header('Сеанс завершено')+btn('Увійти через Telegram','login'));throw Error('Увійдіть повторно');}
   if(!r.ok||data===null)throw Error(typeof data?.detail==='string'?data.detail:'Сервер повернув HTTP '+r.status+'. Спробуйте пізніше.');
   return data;
  }catch(e){if(e.name==='AbortError')throw Error('Сервер не відповів вчасно. Повторіть вхід.');if(e instanceof TypeError)throw Error('Не вдалося підключитися до сервера ОСУО. Перевірте мережу та налаштування CORS.');throw e;}
@@ -51,7 +51,7 @@ const bottomLabels={home:'Головна',services:'Сервіси',documents:'�
 function navKeys(){return user?.verified&&(user.role==='head'||allowed('documents.view'))?bottomKeys:['home','services','verify','profile'];}
 function navActive(keys){if(page==='credential')return 'profile';if(keys.includes(page))return page;if(page==='sign'||page==='documentArchive'||page==='new-document'||page.startsWith('doc:'))return keys.includes('documents')?'documents':'services';return 'services';}
 function updateBottom(){const n=$('bottom99');if(!n)return;const keys=navKeys(),signature=keys.join(',');if(n.dataset.keys!==signature){n.innerHTML='<div class="nav-pill99" aria-hidden="true"></div>'+keys.map(k=>`<button type="button" class="nav-item" data-go="${k}">${icon(modules[k][1])}<span>${bottomLabels[k]}</span></button>`).join('');n.dataset.keys=signature;}n.style.setProperty('--nav-count',keys.length);const a=navActive(keys);n.style.setProperty('--nav-index',keys.indexOf(a));n.querySelectorAll('button').forEach(b=>{const on=b.dataset.go===a;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
-function frame(html){releaseHolder101();const side=logo+'<p class="fineprint">Версія 2.0 · незалежна недержавна система</p>'+['home','services','profile','verify'].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
+function frame(html){releaseHolder101();const side=logo+'<p class="fineprint">Версія 110 · незалежна недержавна система</p>'+['home','services','profile','verify',...(user?.verified?allowed110():[])].map(nav).join('')+(user?.verified&&user.role==='head'?(mode==='work'?work:admin).filter(noCustom110).map(nav).join(''):user?.verified&&['deputy','admin'].includes(user.role)?deputyPages().filter(noCustom110).map(nav).join(''):user?.verified?(user.role==='director'?schoolPages:applicantPages).filter(noCustom110).map(nav).join(''):'');if($('side').dataset.signature!==side){$('side').innerHTML=side;$('side').dataset.signature=side;}
  if(!$('content99'))$('main').innerHTML=`<div class="top">${logo}${btn('Профіль','profile','secondary')}</div><div id="content99"></div><footer>ОСУО · Незалежна недержавна система</footer>`;
  $('content99').innerHTML=html;updateBottom();}
 let lastMe=0, uiBusy=false;
@@ -59,11 +59,12 @@ async function navigate99(k){const before=page;if(k==='work'||k==='admin'){mode=
  updateBottom();const expected=page;const title=modules[page]?.[0]||'Розділ';frame(header(title)+'<div class="panel loading99" role="status"><span class="spin99"></span> Завантаження даних…</div>');window.scrollTo(0,0);
  try{if(token&&Date.now()-lastMe>60000){user=await api('me');lastMe=Date.now();}if(page!==expected)return;await render();}catch(e){if(page===expected)frame(header(title)+'<div class="notice">'+E(e.message)+'</div>'+btn('Повторити',expected)+btn('Головна','home','secondary'));throw e;}}
 async function render(){
+ if(locked110){loginPin110();return}
  if(page==='verify'){renderVerify100();return;}
  if(!user){frame(header('Вітаємо в ОСУО','Увійдіть через Telegram Mini App')+'<div class="hero"><h2>Онлайн-система управління освітою</h2><p>Для доступу до реєстрів потрібен підтверджений обліковий запис.</p>'+btn('Увійти через Telegram','login')+'</div>'+btn('Перевірити документ','verify','secondary'));return;}
  if(!user.verified){frame(header('Підтвердження пошти')+form('email',field('email','Електронна пошта','email'),'Надіслати код')+form('confirm',field('code','Шестизначний код'),'Підтвердити'));return;}
- if(await render100())return;
- if(page==='profile'){frame(header('Особистий кабінет')+'<div class="panel">'+kv('Ім’я',user.name)+kv('Telegram ID',user.telegram_id)+kv('Пошта',user.email)+kv('Роль',roleLabel(user.role))+(credentialAllowed100()?btn('Моє посвідчення','credential'): '')+btn('Вийти','logout','secondary')+'</div>');return;}
+ if(await render110()||await render100())return;
+ if(page==='profile'){frame(header('Особистий кабінет')+'<div class="panel">'+kv('Ім’я',user.name)+kv('Telegram ID',user.telegram_id)+kv('Пошта',user.email)+kv('Роль',roleLabel(user.role))+(credentialAllowed100()?btn('Моє посвідчення','credential'): '')+btn('Безпека','security','secondary')+btn('Вийти','logout','secondary')+'</div>');return;}
  if(page==='appearance'){await renderExtra();return;}
  if(page==='seals'){await renderSeals();return;}
  if(page==='roles'||page.startsWith('role:')){if(user.role!=='head'){frame(header('Доступ обмежено'));return;}await renderRoles();return;}
@@ -96,7 +97,7 @@ async function render(){
  if(page==='new-school'){frame(header('Реєстрація закладу')+form('school',field('name','Повна назва')+field('short_name','Скорочена назва')+field('founder','Засновник')+field('owner','Власник')+field('contact_email','Контактна пошта','email'),'Зберегти заклад'));return;}
  if(page==='sign'){docs=await api('documents');frame(header('Документи на підпис','Реєстр чернеток та запитів МЦО')+(allowed('sync.view')?btn('Синхронізація','sync','secondary'):'')+docs.map(d=>`<button class="rowbutton" data-go="doc:${E(d.id)}">${icon('file')}<span class="body"><b>${E(d.title)}</b><small>${E(d.id)}</small></span></button>`).join('')+(!docs.length?'<div class="empty">Документів немає</div>':''));return;}
  if(page==='documents'||page==='documentArchive'){const archived=page==='documentArchive';docs=await api('documents'+(archived?'?archived=true':''));frame(header(archived?'Архів документів':'Реєстр документів')+(!archived&&allowed('documents.create')?btn('Створити документ','new-document'):'')+btn(archived?'До реєстру':'Архів документів',archived?'documents':'documentArchive','secondary')+'<div class="list">'+docs.map(d=>`<button class="rowbutton" data-go="doc:${E(d.id)}">${icon('file')}<span class="body"><b>${E(d.title)}</b><small>${E(d.id)} · ${E(d.status)}</small></span></button>`).join('')+(!docs.length?'<div class="empty">Документів немає</div>':'')+'</div>');return;}
- if(page.startsWith('doc:')){let d=docs.find(x=>x.id===page.slice(4));if(!d){docs=await api('documents');d=docs.find(x=>x.id===page.slice(4));}if(!d){page='documents';return render()}const [requests,g]=await Promise.all([api('documents/'+encodeURIComponent(d.id)+'/mco-requests'),api('documents/'+encodeURIComponent(d.id)+'/graphics')]);frame(header(d.title,(d.archived_at?'Архів · ':'')+signatureStatus(d,requests))+'<div class="panel">'+kv('Номер документа',d.number)+kv('Реєстраційний номер документа ОСУО',d.id)+kv('Заклад',d.school_id||'ОСУО')+`<a href="${E(d.url)}" target="_blank" rel="noopener noreferrer">Переглянути оригінал на Google Диску</a><p class="notice">Передача запиту не є підписанням. Версія PDF фіксується через Google Drive. Надайте підписанту право перегляду в Google Drive вручну; не відкривайте файл усім.</p></div>`+(user.role==='head'?btn('Переглянути документ PDF','preview-document:'+d.id,'secondary')+'<div class="panel" id="document-preview"></div>':'')+graphicsPanel(g,d)+(!d.archived_at&&d.status==='Чернетка'&&user.role==='head'?btn('Надати ОСУО доступ до цього PDF','pick-existing:'+d.id,'secondary')+(g.prepared?btn('Зафіксувати SHA-256 у Google Drive','freeze:'+d.id,'secondary'):''):'')+(!d.archived_at&&g.prepared&&d.status==='Чернетка'&&allowed('documents.send')?form('mco-send',field('signer_telegram_id','Telegram ID підписанта')+'<p class="fineprint">SHA-256 отримується з Google Drive. Для старого запиту виберіть той самий PDF у Picker та повторно надішліть на той самий ID.</p><label><input type="checkbox" name="confirmed" required> Підтверджую, що документ підготовлено і підписанту надано право перегляду.</label>','Передати запит до МЦО'):'')+'<div class="panel"><h2>Запити до МЦО</h2>'+requests.map((r,i)=>kv('Підписант №'+(i+1)+' · '+r.signer_telegram_id,r.remote_status==='signed'?(r.signature_valid?'Підпис підтверджено · '+(r.registration_number||''):'Підпис недійсний або анульований'):r.remote_status==='cancelled'?'Скасовано':r.delivery_status==='sent'?'Передано до МЦО; очікує або ще не перевірено':'Підготовлено; можна повторити')).join('')+(!requests.length?'<p>Запитів немає.</p>':'')+'</div>'+signatureCopyPanel(g,d,requests)+documentManagePanel(d,requests)+btn('Назад',d.archived_at?'documentArchive':'documents','secondary'));return;}
+ if(page.startsWith('doc:')){let d=docs.find(x=>x.id===page.slice(4));if(!d){docs=await api('documents');d=docs.find(x=>x.id===page.slice(4));}if(!d){page='documents';return render()}const [requests,g,link]=await Promise.all([api('documents/'+encodeURIComponent(d.id)+'/mco-requests'),api('documents/'+encodeURIComponent(d.id)+'/graphics'),boss110()?hapi('linked/'+encodeURIComponent(d.id)):{}]);const missing=link.signers?.some(uid=>!requests.some(r=>r.signer_telegram_id===uid&&r.delivery_status==='sent'));frame(header(d.title,(d.archived_at?'Архів · ':'')+(missing?'Очікує передачі запитів усім підписантам':signatureStatus(d,requests)))+'<div class="panel">'+kv('Номер документа',d.number)+kv('Реєстраційний номер документа ОСУО',d.id)+kv('Заклад',d.school_id||'ОСУО')+`<a href="${E(d.url)}" target="_blank" rel="noopener noreferrer">Переглянути оригінал на Google Диску</a><p class="notice">Передача запиту не є підписанням. Версія PDF фіксується через Google Drive. Надайте підписанту право перегляду в Google Drive вручну; не відкривайте файл усім.</p></div>`+(user.role==='head'?btn('Переглянути документ PDF','preview-document:'+d.id,'secondary')+'<div class="panel" id="document-preview"></div>':'')+graphicsPanel(g,d)+linked110(link,g,missing)+(!d.archived_at&&d.status==='Чернетка'&&user.role==='head'?btn('Надати ОСУО доступ до цього PDF','pick-existing:'+d.id,'secondary')+(g.prepared?btn('Зафіксувати SHA-256 у Google Drive','freeze:'+d.id,'secondary'):''):'')+(!d.archived_at&&g.prepared&&d.status==='Чернетка'&&!link.route&&allowed('documents.send')?form('mco-send',field('signer_telegram_id','Telegram ID підписанта')+'<p class="fineprint">SHA-256 отримується з Google Drive. Для старого запиту виберіть той самий PDF у Picker та повторно надішліть на той самий ID.</p><label><input type="checkbox" name="confirmed" required> Підтверджую, що документ підготовлено і підписанту надано право перегляду.</label>','Передати запит до МЦО'):'')+'<div class="panel"><h2>Запити до МЦО</h2>'+requests.map((r,i)=>kv('Підписант №'+(i+1)+' · '+r.signer_telegram_id,r.remote_status==='signed'?(r.signature_valid?'Підпис підтверджено · '+(r.registration_number||''):'Підпис недійсний або анульований'):r.remote_status==='cancelled'?'Скасовано':r.delivery_status==='sent'?'Передано до МЦО; очікує або ще не перевірено':'Підготовлено; можна повторити')).join('')+(!requests.length?'<p>Запитів немає.</p>':'')+'</div>'+(missing?'':signatureCopyPanel(g,d,requests))+documentManagePanel(d,requests)+btn('Назад',d.archived_at?'documentArchive':'documents','secondary'));return;}
  if(page==='new-document'){schools=await api('schools');frame(header('Новий документ')+form('document',`<label class="field">Тип<select name="kind">${documentKinds.map(([k,l])=>`<option value="${k}">${E(l)}</option>`).join('')}</select></label><label class="field">Заклад<select name="school_id"><option value="">ОСУО</option>${schools.map(s=>`<option value="${E(s.id)}">${E(s.name)}</option>`).join('')}</select></label>`+field('title','Назва')+field('number','Номер документа')+field('url','Посилання Google Drive','url')+(user.role==='head'?btn('Вибрати PDF через Google Picker','pick-drive','secondary'):'')+ '<p class="fineprint">Посилання саме на PDF потрібне для автоматичної перевірки версії.</p>','Зберегти чернетку'));return;}
  if(page==='audit'){let rows=await api('audit');frame(header('Журнал дій')+'<div class="panel timeline">'+rows.map(r=>`<div><b>${E(r.action)} · ${E(r.target)}</b><small>${E(r.created_at)} · ${E(r.actor)}</small></div>`).join('')+'</div>');return;}
  if(page==='drive'){const r=await api('google/status');frame(header('Google Диск','Підключення облікового запису голови ОСУО')+'<div class="panel">'+kv('Статус',r.connected?'Дозвіл збережено':'Не підключено')+kv('Дата підключення',r.connected_at)+ '<p class="fineprint">ОСУО запитує доступ лише до вибраних файлів. Авторизація відбувається у зовнішньому браузері. Поки що використовуємо тестові документи.</p>'+(!r.connected?btn('Підключити Google Диск','google-connect'):btn('Відключити Google Диск','google-disconnect','secondary'))+btn('Оновити статус','drive','secondary')+'</div>'+btn('Назад','admin','secondary'));return;}
@@ -123,9 +124,9 @@ function mcoHealthLabel(r){const status=r.connected===true?'Остання пе�
 function search(){let q=$('query').value.toLowerCase();$('results').innerHTML=[...schools.map(s=>[s.name,s.id,'school:'+s.id]),...docs.map(d=>[d.title,d.id,'doc:'+d.id])].filter(r=>r.slice(0,2).join(' ').toLowerCase().includes(q)).map(r=>`<button class="rowbutton" data-go="${E(r[2])}"><span class="body"><b>${E(r[0])}</b><small>${E(r[1])}</small></span></button>`).join('');}
 async function autoSync(){if(user?.role!=='head'||!user.verified)return;try{await api('integrations/mco/sync-next',{});}catch(e){console.info('Синхронізація відкладена');}}
 let loginBusy=false;
-async function login(){if(loginBusy||token)return;loginBusy=true;try{const tg=window.Telegram?.WebApp; if(!tg?.initData)throw Error('Відкрийте застосунок через бота Telegram.');let r=await api('auth/telegram',{init_data:tg.initData});token=r.token;user=r.user;lastMe=Date.now();page='home';tg.ready();await render();if(user.verified){const session=token;void api('appearance').then(r=>{if(token===session)applyTheme(r.theme)}).catch(()=>{});}void autoSync();}finally{loginBusy=false;}}
-document.addEventListener('click',async e=>{let b=e.target.closest('[data-go]');if(!b||uiBusy||b.disabled)return;uiBusy=true;try{let k=b.dataset.go;if(await click100(k))return;if(k.startsWith('preview-copy:')){await showDocumentPreview(k.slice(13),true);return;}if(k.startsWith('document-sync:')){const id=k.slice(14),currentPage=page;b.disabled=true;try{const rows=await api('documents/'+encodeURIComponent(id)+'/mco-requests');for(const r of rows){await api('integrations/mco/sync/'+encodeURIComponent(r.id),{});}const latest=await api('documents/'+encodeURIComponent(id)+'/mco-requests');if(page!==currentPage)return;await render();if(latest.length&&latest.every(r=>r.remote_status==='signed'&&Number(r.signature_valid)===1)&&docs.some(d=>d.id===id&&!d.archived_at)){await api('documents/'+encodeURIComponent(id)+'/signature-copy',{});tell('Підписи підтверджено. Копію з QR МЦО збережено на Google Диску');if(page===currentPage){await render();await showDocumentPreview(id,true);}}else tell('Статус підписів МЦО оновлено');}finally{b.disabled=false;}return;}if(k.startsWith('signature-copy:')){const id=k.slice(15),currentPage=page;b.disabled=true;try{await api('documents/'+encodeURIComponent(id)+'/signature-copy',{});tell('Копія з QR МЦО збережена у Google Drive');if(page===currentPage){await render();await showDocumentPreview(id,true);}}finally{b.disabled=false;}return;}if(k.startsWith('preview-document:')){await showDocumentPreview(k.slice(17));return;}if(await registryClick(k,b))return;if(k==='login')return await login();if(k.startsWith('doc-manage:')){const [,action,id]=k.split(':');if(!['archive','restore','delete'].includes(action)||!id)return;const doc=docs.find(x=>x.id===id);if(!doc)return;const prompts={delete:'Назавжди видалити чернетку з реєстру ОСУО? PDF на Google Drive залишиться.',archive:'Перемістити документ до архіву? Це НЕ скасує запити або підписи МЦО.',restore:'Повернути документ у реєстр? Підготовлені запити знову зможуть надсилатися.'};if(!confirm(prompts[action]))return;b.disabled=true;try{await api('documents/'+encodeURIComponent(id)+'/manage',{action});page=action==='archive'||(action==='delete'&&doc.archived_at)?'documentArchive':'documents';tell(action==='delete'?'Чернетку видалено':action==='archive'?'Документ архівовано':'Документ відновлено');await render();}finally{b.disabled=false;}return;}if(k==='pick-drive'||k.startsWith('pick-existing:')){b.disabled=true;try{await googlePicker(k.startsWith('pick-existing:')?k.slice(14):null);}finally{b.disabled=false;}return;}if(k==='insert-field'){const t=document.querySelector('[data-form="template"] textarea');const name=prompt('Назва поля (літери, цифри, підкреслення)');if(name===null)return;if(!/^[A-Za-zА-Яа-яІіЇїЄєҐґ0-9_]{1,50}$/.test(name))throw Error('Некоректна назва поля');t.setRangeText('{{'+name+'}}',t.selectionStart,t.selectionEnd,'end');templatePreview();t.focus();return;}if(k.startsWith('freeze:')){b.disabled=true;try{const r=await api('documents/'+encodeURIComponent(k.slice(7))+'/freeze',{});tell('SHA-256 зафіксовано: '+r.document_hash.slice(0,12)+'…');}finally{b.disabled=false;}return;}if(k==='sync-next'){b.disabled=true;try{const r=await api('integrations/mco/sync-next',{});tell(r.updated?'Один запит оновлено':'Немає запитів або ще діє пауза');await render();}finally{b.disabled=false;}return;}if(k.startsWith('template-archive:')||k.startsWith('announcement-archive:')){if(!confirm('Архівувати запис?'))return;const [kind,id]=k.split(':');await api((kind==='template-archive'?'templates/':'announcements/')+encodeURIComponent(id)+'/archive',{});await render();return;}if(k==='google-connect'){b.disabled=true;try{const r=await api('google/start',{});const url=new URL(r.url);if(url.origin!=='https://accounts.google.com')throw Error('Неприпустима адреса Google');if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url.href);else location.assign(url.href);tell('Після згоди в Google поверніться сюди та оновіть статус.');}finally{b.disabled=false;}return;}if(k==='google-disconnect'){if(!confirm('Відключити Google Диск від ОСУО?'))return;b.disabled=true;try{const r=await api('google/disconnect',{});tell(r.revoked?'Доступ відкликано':'Зв’язок видалено. За потреби відкличте доступ у налаштуваннях Google.');await render();}finally{b.disabled=false;}return;}if(k.startsWith('mco-sync:')){b.disabled=true;try{await api('integrations/mco/sync/'+encodeURIComponent(k.slice(9)),{});tell('Статус МЦО оновлено');await render();}finally{b.disabled=false;}return;}if(k==='mco-check'){b.disabled=true;const out=$('mco-result');out.textContent='Перевірка API. Якщо сервер запускається, відповідь може бути довшою…';try{const r=await api('integrations/mco/health');out.textContent=mcoHealthLabel(r);}catch(err){out.textContent=err.message;}finally{b.disabled=false;}return;}if(k.startsWith('revoke:')){if(!confirm('Відкликати посаду та всі делеговані повноваження?'))return;await api('access/deputies/'+encodeURIComponent(k.slice(7))+'/revoke',{});tell('Доступ відкликано');await render();return;}if(k==='logout'){await api('auth/logout',{});token='';user=null;grants=[];lastMe=0;applyTheme('original');page='home';await render();}else await navigate99(k);}catch(e){tell(e.message)}finally{uiBusy=false;}});
-document.addEventListener('submit',async e=>{let f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();if(uiBusy)return;uiBusy=true;let b=f.querySelector('button[type=submit]');b.disabled=true;try{let d=Object.fromEntries(new FormData(f));if(await submit100(f.dataset.form,d))return;if(f.dataset.form==='role-change'){await submitRole(d);return;}if(await registrySubmit(f.dataset.form,d))return;if(f.dataset.form.startsWith('license-state:')){if(d.state==='annulled'&&!confirm('Анулювати внутрішню ліцензію?'))return;await api('licenses/'+encodeURIComponent(f.dataset.form.slice(14))+'/state',d);tell('Стан збережено');await render();return;}switch(f.dataset.form){case 'graphics-prepare':{if(!confirm('Зафіксувати вибір? Для іншого вибору потрібно створити нову чернетку.'))return;const selections=Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('seal:')).map(([k,v])=>[k.slice(5),v]));await api('documents/'+encodeURIComponent(page.slice(4))+'/graphics/prepare',{selections});docs=await api('documents');tell('Штамп і поля підготовлено. Перегляньте PDF перед підписанням.');await render();await showDocumentPreview(page.slice(4));break;}case 'appearance':{const r=await api('appearance',d);applyTheme(r.theme);tell('Оформлення збережено');await render();break;}case 'license':d.expires_on=d.expires_on||null;await api('licenses',d);tell('Запис створено');await render();break;case 'announcement':await api('announcements',d);tell('Оголошення опубліковано');await render();break;case 'template':await api(page==='template-new'?'templates':'templates/'+encodeURIComponent(page.split(':')[1]),d);page='templates';tell('Шаблон збережено');await render();break;case 'template-generate':{const values=Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('value:')).map(([k,v])=>[k.slice(6),v]));const created=await api('templates/'+encodeURIComponent(page.split(':')[1])+'/generate',{title:d.title,number:d.number,school_id:d.school_id||null,values});docs=await api('documents');page='doc:'+created.id;tell('PDF створено у Google Drive');await render();await showDocumentPreview(created.id);break;}case 'appoint':await api('access/deputies',{telegram_id:d.telegram_id.trim()});tell('Заступника призначено без повноважень');await render();break;case 'permissions':await api('access/deputies/'+encodeURIComponent(page.slice(12))+'/permissions',{permissions:new FormData(f).getAll('permission')});tell('Повноваження збережено');await render();break;case 'email':await api('email/send',d);tell('Код надіслано');break;case 'confirm':await api('email/confirm',d);user=await api('me');await render();break;case 'school':await api('schools',d);page='schools';await render();break;case 'document':d.school_id=d.school_id||null;await api('documents',d);page='documents';await render();break;case 'mco-send':{if(!d.confirmed)throw Error('Підтвердьте доступ до PDF.');await api('documents/'+encodeURIComponent(page.slice(4))+'/mco-requests',{signer_telegram_id:d.signer_telegram_id.trim()});tell('Запит передано до МЦО. Після підпису оновіть статус у картці документа.');await render();break;}case 'mode':await api('mode',d);tell('Режим змінено');await render();break;case 'verify':{let r=await api('verify/'+encodeURIComponent(d.id));$('result').textContent=r.message;break;}}}catch(e){tell(e.message)}finally{b.disabled=false;uiBusy=false}});
+async function login(){if(loginBusy||token)return;loginBusy=true;try{const tg=window.Telegram?.WebApp; if(!tg?.initData)throw Error('Відкрийте застосунок через бота Telegram.');let r=await api('auth/telegram',{init_data:tg.initData});token=r.token;if(r.pin_required){locked110=true;loginPin110();return}user=r.user;lastMe=Date.now();page='home';tg.ready();await render();if(user.verified){const session=token;void api('appearance').then(r=>{if(token===session)applyTheme(r.theme)}).catch(()=>{});}void autoSync();}finally{loginBusy=false;}}
+document.addEventListener('click',async e=>{let b=e.target.closest('[data-go]');if(!b||uiBusy||b.disabled)return;uiBusy=true;try{let k=b.dataset.go;if(await click110(k)||await click100(k))return;if(k.startsWith('preview-copy:')){await showDocumentPreview(k.slice(13),true);return;}if(k.startsWith('document-sync:')){const id=k.slice(14),currentPage=page;b.disabled=true;try{const rows=await api('documents/'+encodeURIComponent(id)+'/mco-requests');for(const r of rows){await api('integrations/mco/sync/'+encodeURIComponent(r.id),{});}const latest=await api('documents/'+encodeURIComponent(id)+'/mco-requests');if(page!==currentPage)return;await render();if(latest.length&&latest.every(r=>r.remote_status==='signed'&&Number(r.signature_valid)===1)&&docs.some(d=>d.id===id&&!d.archived_at)){await api('documents/'+encodeURIComponent(id)+'/signature-copy',{});tell('Підписи підтверджено. Копію з QR МЦО збережено на Google Диску');if(page===currentPage){await render();await showDocumentPreview(id,true);}}else tell('Статус підписів МЦО оновлено');}finally{b.disabled=false;}return;}if(k.startsWith('signature-copy:')){const id=k.slice(15),currentPage=page;b.disabled=true;try{await api('documents/'+encodeURIComponent(id)+'/signature-copy',{});tell('Копія з QR МЦО збережена у Google Drive');if(page===currentPage){await render();await showDocumentPreview(id,true);}}finally{b.disabled=false;}return;}if(k.startsWith('preview-document:')){await showDocumentPreview(k.slice(17));return;}if(await registryClick(k,b))return;if(k==='login')return await login();if(k.startsWith('doc-manage:')){const [,action,id]=k.split(':');if(!['archive','restore','delete'].includes(action)||!id)return;const doc=docs.find(x=>x.id===id);if(!doc)return;const prompts={delete:'Назавжди видалити чернетку з реєстру ОСУО? PDF на Google Drive залишиться.',archive:'Перемістити документ до архіву? Це НЕ скасує запити або підписи МЦО.',restore:'Повернути документ у реєстр? Підготовлені запити знову зможуть надсилатися.'};if(!confirm(prompts[action]))return;b.disabled=true;try{await api('documents/'+encodeURIComponent(id)+'/manage',{action});page=action==='archive'||(action==='delete'&&doc.archived_at)?'documentArchive':'documents';tell(action==='delete'?'Чернетку видалено':action==='archive'?'Документ архівовано':'Документ відновлено');await render();}finally{b.disabled=false;}return;}if(k==='pick-drive'||k.startsWith('pick-existing:')){b.disabled=true;try{await googlePicker(k.startsWith('pick-existing:')?k.slice(14):null);}finally{b.disabled=false;}return;}if(k==='insert-field'){const t=document.querySelector('[data-form="template"] textarea');const name=prompt('Назва поля (літери, цифри, підкреслення)');if(name===null)return;if(!/^[A-Za-zА-Яа-яІіЇїЄєҐґ0-9_]{1,50}$/.test(name))throw Error('Некоректна назва поля');t.setRangeText('{{'+name+'}}',t.selectionStart,t.selectionEnd,'end');templatePreview();t.focus();return;}if(k.startsWith('freeze:')){b.disabled=true;try{const r=await api('documents/'+encodeURIComponent(k.slice(7))+'/freeze',{});tell('SHA-256 зафіксовано: '+r.document_hash.slice(0,12)+'…');}finally{b.disabled=false;}return;}if(k==='sync-next'){b.disabled=true;try{const r=await api('integrations/mco/sync-next',{});tell(r.updated?'Один запит оновлено':'Немає запитів або ще діє пауза');await render();}finally{b.disabled=false;}return;}if(k.startsWith('template-archive:')||k.startsWith('announcement-archive:')){if(!confirm('Архівувати запис?'))return;const [kind,id]=k.split(':');await api((kind==='template-archive'?'templates/':'announcements/')+encodeURIComponent(id)+'/archive',{});await render();return;}if(k==='google-connect'){b.disabled=true;try{const r=await api('google/start',{});const url=new URL(r.url);if(url.origin!=='https://accounts.google.com')throw Error('Неприпустима адреса Google');if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url.href);else location.assign(url.href);tell('Після згоди в Google поверніться сюди та оновіть статус.');}finally{b.disabled=false;}return;}if(k==='google-disconnect'){if(!confirm('Відключити Google Диск від ОСУО?'))return;b.disabled=true;try{const r=await api('google/disconnect',{});tell(r.revoked?'Доступ відкликано':'Зв’язок видалено. За потреби відкличте доступ у налаштуваннях Google.');await render();}finally{b.disabled=false;}return;}if(k.startsWith('mco-sync:')){b.disabled=true;try{await api('integrations/mco/sync/'+encodeURIComponent(k.slice(9)),{});tell('Статус МЦО оновлено');await render();}finally{b.disabled=false;}return;}if(k==='mco-check'){b.disabled=true;const out=$('mco-result');out.textContent='Перевірка API. Якщо сервер запускається, відповідь може бути довшою…';try{const r=await api('integrations/mco/health');out.textContent=mcoHealthLabel(r);}catch(err){out.textContent=err.message;}finally{b.disabled=false;}return;}if(k.startsWith('revoke:')){if(!confirm('Відкликати посаду та всі делеговані повноваження?'))return;await api('access/deputies/'+encodeURIComponent(k.slice(7))+'/revoke',{});tell('Доступ відкликано');await render();return;}if(k==='logout'){await api('auth/logout',{});token='';user=null;reset110();grants=[];lastMe=0;applyTheme('original');page='home';await render();}else await navigate99(k);}catch(e){tell(e.message)}finally{uiBusy=false;}});
+document.addEventListener('submit',async e=>{let f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();if(uiBusy)return;uiBusy=true;let b=f.querySelector('button[type=submit]');b=e.submitter||b;b.disabled=true;try{let d=Object.fromEntries(new FormData(f));if(await submit110(f.dataset.form,d,e)||await submit100(f.dataset.form,d))return;if(f.dataset.form==='role-change'){await submitRole(d);return;}if(await registrySubmit(f.dataset.form,d))return;if(f.dataset.form.startsWith('license-state:')){if(d.state==='annulled'&&!confirm('Анулювати внутрішню ліцензію?'))return;await api('licenses/'+encodeURIComponent(f.dataset.form.slice(14))+'/state',d);tell('Стан збережено');await render();return;}switch(f.dataset.form){case 'graphics-prepare':{if(!confirm('Зафіксувати вибір? Для іншого вибору потрібно створити нову чернетку.'))return;const selections=Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('seal:')).map(([k,v])=>[k.slice(5),v]));await api('documents/'+encodeURIComponent(page.slice(4))+'/graphics/prepare',{selections});docs=await api('documents');tell('Штамп і поля підготовлено. Перегляньте PDF перед підписанням.');await render();await showDocumentPreview(page.slice(4));break;}case 'appearance':{const r=await api('appearance',d);applyTheme(r.theme);tell('Оформлення збережено');await render();break;}case 'license':d.expires_on=d.expires_on||null;await api('licenses',d);tell('Запис створено');await render();break;case 'announcement':await api('announcements',d);tell('Оголошення опубліковано');await render();break;case 'template':await api(page==='template-new'?'templates':'templates/'+encodeURIComponent(page.split(':')[1]),d);page='templates';tell('Шаблон збережено');await render();break;case 'template-generate':{const values=Object.fromEntries(Object.entries(d).filter(([k])=>k.startsWith('value:')).map(([k,v])=>[k.slice(6),v]));const created=await api('templates/'+encodeURIComponent(page.split(':')[1])+'/generate',{title:d.title,number:d.number,school_id:d.school_id||null,values});docs=await api('documents');page='doc:'+created.id;tell('PDF створено у Google Drive');await render();await showDocumentPreview(created.id);break;}case 'appoint':await api('access/deputies',{telegram_id:d.telegram_id.trim()});tell('Заступника призначено без повноважень');await render();break;case 'permissions':await api('access/deputies/'+encodeURIComponent(page.slice(12))+'/permissions',{permissions:new FormData(f).getAll('permission')});tell('Повноваження збережено');await render();break;case 'email':await api('email/send',d);tell('Код надіслано');break;case 'confirm':await api('email/confirm',d);user=await api('me');await render();break;case 'school':await api('schools',d);page='schools';await render();break;case 'document':d.school_id=d.school_id||null;await api('documents',d);page='documents';await render();break;case 'mco-send':{if(!d.confirmed)throw Error('Підтвердьте доступ до PDF.');await api('documents/'+encodeURIComponent(page.slice(4))+'/mco-requests',{signer_telegram_id:d.signer_telegram_id.trim()});tell('Запит передано до МЦО. Після підпису оновіть статус у картці документа.');await render();break;}case 'mode':await api('mode',d);tell('Режим змінено');await render();break;case 'verify':{let r=await api('verify/'+encodeURIComponent(d.id));$('result').textContent=r.message;break;}}}catch(e){tell(e.message)}finally{b.disabled=false;uiBusy=false}});
 const documentKinds=[["order", "Наказ"], ["decision", "Рішення"], ["contract", "Договір / договір про приєднання"], ["license", "Внутрішня ліцензія"], ["inspection_act", "Акт перевірки"], ["extract", "Витяг"], ["summary_extract", "Зведений витяг"], ["certificate", "Тимчасова довідка"], ["warning", "Попередження"], ["task", "Доручення"], ["application", "Заява"], ["appeal", "Звернення"], ["violation", "Акт порушення"], ["other", "Інший документ"]];
 function selectKind(value='order'){return `<label class="field">Тип документа<select name="kind">${documentKinds.map(([k,l])=>`<option value="${k}" ${value===k?'selected':''}>${E(l)}</option>`).join('')}</select></label>`;}
 function schoolSelect(){return `<label class="field">Заклад<select name="school_id"><option value="">ОСУО</option>${schools.map(s=>`<option value="${E(s.id)}">${E(s.name)}</option>`).join('')}</select></label>`;}
@@ -196,7 +197,7 @@ for(const k of [...registryKinds,'summary','stats','blocks']){active.add(k);dele
 let registryArchive={},registryEdit=null,registryHistory=null;
 const moduleRecordForm=(kind,r,data)=>{
  const edit=Boolean(r), staff=data.staff, options=(rows,val,label)=>rows.map(x=>`<option value="${E(x.id)}" ${x.id===val?'selected':''}>${E(label(x))}</option>`).join('');
- const school=edit?`<input type="hidden" name="school_id" value="${E(r.school_id||'')}">`:`<label class="field">Заклад<select name="school_id" ${!['applications','appeals'].includes(kind)?'required':''}><option value="">${['applications','appeals'].includes(kind)?'Без прив’язки до закладу':'Оберіть заклад'}</option>${options(data.schools,'',x=>x.name)}</select></label>`;
+ const school=kind==='applications'&&director110()&&!edit&&data.schools.length===1?kv('Заклад',data.schools[0].name)+'<input type="hidden" name="school_id" value="'+E(data.schools[0].id)+'">':edit?`<input type="hidden" name="school_id" value="${E(r.school_id||'')}">`:`<label class="field">Заклад<select name="school_id" ${!['applications','appeals'].includes(kind)?'required':''}><option value="">${['applications','appeals'].includes(kind)?'Без прив’язки до закладу':'Оберіть заклад'}</option>${options(data.schools,'',x=>x.name)}</select></label>`;
  const canLink=staff&&(data.documents.length||r?.document_id);
  const doc=canLink?`<label class="field">Документ із реєстру<select name="document_id" ${kind==='incoming'?'required':''}><option value="">Не прив’язано</option>${r?.document_id&&!data.documents.some(x=>x.id===r.document_id)?`<option selected value="${E(r.document_id)}">${E(r.document_id)} (поточний)</option>`:''}${options(data.documents,r?.document_id,x=>x.id+' · '+x.title+' · '+(x.school_id||'ОСУО'))}</select></label>`:'';
  const target=staff&&['joins','leadership'].includes(kind)?`<label class="field">Telegram ID кандидата<input ${edit?'readonly':''} name="target_id" pattern="[1-9][0-9]{0,19}" required value="${E(r?.target_id||'')}"></label>`:'';
@@ -216,7 +217,7 @@ async function renderRegistry(){
  let info='Внутрішній реєстр ОСУО. PDF зберігаються у вашому Google Drive.';
  if(['certificates','extracts','contracts','joins','incoming'].includes(kind))info+=' Для видачі / активації необхідний PDF із реєстру та актуальні підтверджені підписи МЦО.';
  if(kind==='leadership')info+=' Застосувати зміну може лише голова після активного договору про приєднання, підписаного головою і кандидатом.';
- frame(header(modules[kind][0],info)+(user.role==='head'&&!archived?btn('Сформувати PDF за шаблоном','templates','secondary'):'')+('<div class="tabs">'+btn('Реєстр','registry-tab:main',!archived?'primary':'secondary')+btn('Архів','registry-tab:archive',archived?'primary':'secondary')+'</div>')+(!archived&&data.can_create&&!row?moduleRecordForm(kind,null,data):'')+(row&&row.can_edit?'<div class="panel"><h2>Редагування '+E(row.id)+'</h2>'+moduleRecordForm(kind,row,data)+btn('Скасувати редагування','registry-edit-cancel','secondary')+'</div>':'')+data.rows.map(r=>'<div class="panel"><h2>'+E(r.title)+'</h2>'+kv('Номер',r.id)+kv('Заклад',r.school_name)+kv('Стан',r.display_state)+(r.due_on?kv('Строк / дата',r.due_on)+(r.overdue?'<p class="notice">Строк минув</p>':''):'')+(r.document_id?kv('Документ реєстру',r.document_id)+(allowed('documents.view')?btn('Переглянути документ','doc:'+r.document_id,'secondary'):''):'')+(r.document_url?`<a href="${E(r.document_url)}" target="_blank" rel="noopener noreferrer">Відкрити PDF у Google Drive</a><p class="fineprint">Доступ до файла визначає власник Google Drive.</p>`:'')+(r.target_id?kv('Кандидат',r.target_id):'')+(r.related_id?kv('Пов’язаний запис',r.related_id):'')+'<p class="preserve">'+E(r.details)+'</p>'+(r.note?kv('Остання примітка / відповідь',r.note):'')+kv('Оновлено',r.updated_at)+(r.allowed_states.length?form('registry-state:'+kind+':'+r.id,`<input type="hidden" name="revision" value="${r.revision}"><label class="field">Наступний стан<select name="state">${r.allowed_states.map(s=>`<option value="${E(s)}">${E(labels[s]||s)}</option>`).join('')}</select></label><label class="field">Причина / відповідь<textarea name="note" maxlength="2000"></textarea></label>`,'Зберегти стан'):'')+(r.can_edit?btn('Редагувати','registry-edit:'+r.id,'secondary'):'')+(r.can_archive?btn(archived?'Відновити':'Архівувати','registry-archive:'+kind+':'+r.id+':'+r.revision+':'+(archived?'false':'true'),'secondary'):'')+btn('Історія станів','registry-history:'+r.id,'secondary')+(registryHistory===r.id&&history?'<div class="list">'+(history.length?history.map(h=>'<div class="panel">'+kv('Перехід',(labels[h.old_state]||h.old_state)+' → '+(labels[h.new_state]||h.new_state))+kv('Примітка',h.note)+kv('Дата',h.created_at)+'</div>').join(''):'<p>Змін стану ще немає.</p>')+'</div>':'')+'</div>').join('')+(!data.rows.length?'<div class="empty">Записів немає</div>':'')+btn('Оновити',kind,'secondary'));
+ frame(header(modules[kind][0],info)+(kind==='applications'&&on110('routes')&&user.role!=='applicant'?btn('Погодження','routes','secondary'):'')+(user.role==='head'&&!archived?btn('Сформувати PDF за шаблоном','templates','secondary'):'')+('<div class="tabs">'+btn('Реєстр','registry-tab:main',!archived?'primary':'secondary')+btn('Архів','registry-tab:archive',archived?'primary':'secondary')+'</div>')+(!archived&&data.can_create&&!row?moduleRecordForm(kind,null,data):'')+(row&&row.can_edit?'<div class="panel"><h2>Редагування '+E(row.id)+'</h2>'+moduleRecordForm(kind,row,data)+btn('Скасувати редагування','registry-edit-cancel','secondary')+'</div>':'')+data.rows.map(r=>'<div class="panel"><h2>'+E(r.title)+'</h2>'+kv('Номер',r.id)+kv('Заклад',r.school_name)+kv('Стан',r.display_state)+(r.route?kv('Погодження',phase110[r.route]):'')+(r.due_on?kv('Строк / дата',r.due_on)+(r.overdue?'<p class="notice">Строк минув</p>':''):'')+(r.document_id?kv('Документ реєстру',r.document_id)+(allowed('documents.view')?btn('Переглянути документ','doc:'+r.document_id,'secondary'):''):'')+(r.document_url?`<a href="${E(r.document_url)}" target="_blank" rel="noopener noreferrer">Відкрити PDF у Google Drive</a><p class="fineprint">Доступ до файла визначає власник Google Drive.</p>`:'')+(r.target_id?kv('Кандидат',r.target_id):'')+(r.related_id?kv('Пов’язаний запис',r.related_id):'')+'<p class="preserve">'+E(r.details)+'</p>'+(r.note?kv('Остання примітка / відповідь',r.note):'')+kv('Оновлено',r.updated_at)+(r.allowed_states.length?form('registry-state:'+kind+':'+r.id,`<input type="hidden" name="revision" value="${r.revision}"><label class="field">Наступний стан<select name="state">${r.allowed_states.map(s=>`<option value="${E(s)}">${E(labels[s]||s)}</option>`).join('')}</select></label><label class="field">Причина / відповідь<textarea name="note" maxlength="2000"></textarea></label>`,'Зберегти стан'):'')+(r.can_edit?btn('Редагувати','registry-edit:'+r.id,'secondary'):'')+(r.can_archive?btn(archived?'Відновити':'Архівувати','registry-archive:'+kind+':'+r.id+':'+r.revision+':'+(archived?'false':'true'),'secondary'):'')+btn('Історія станів','registry-history:'+r.id,'secondary')+(registryHistory===r.id&&history?'<div class="list">'+(history.length?history.map(h=>'<div class="panel">'+kv('Перехід',(labels[h.old_state]||h.old_state)+' → '+(labels[h.new_state]||h.new_state))+kv('Примітка',h.note)+kv('Дата',h.created_at)+'</div>').join(''):'<p>Змін стану ще немає.</p>')+'</div>':'')+'</div>').join('')+(!data.rows.length?'<div class="empty">Записів немає</div>':'')+btn('Оновити',kind,'secondary'));
  return true;
 }
 async function registryClick(k,b){
@@ -467,7 +468,7 @@ async function renderCredential100(){
  const session=token;
  const r=await api('credential');
  if(page!=='credential'||token!==session)return;
- if(!r.registration)throw Error('Потрібне оновлення сервера ОСУО №101.');
+ if(!r.registration)throw Error('Потрібне оновлення сервера ОСУО.');
  frame('<section class="wallet101" id="wallet101"></section>');
  const root=$('wallet101');
  let stopClock=null,masked=false,drift=0,closed=false,keyBusy=false;
@@ -482,14 +483,15 @@ async function renderCredential100(){
  function content(html){clearClock();root.innerHTML=html+'<div id="err101" role="alert"></div>';}
  function main(){
   if(!active())return;
-  content(card101(r,masked)+'<section id="details101" class="pane101" hidden></section>'+
+  content(card101(r,masked)+wallet110(r)+'<section id="details101" class="pane101" hidden></section>'+
    '<div class="foot101">'+action101('verify101','Перевірити інше посвідчення','search','return101')+'</div>');
   $('edit101').onclick=()=>edit(false);$('photo101').onclick=()=>edit(true);
   $('hide101').onclick=()=>{masked=!masked;main();$('hide101').focus({preventScroll:true});};
   if($('copy101'))$('copy101').onclick=()=>copy101(r.registration);
   $('show101').onclick=()=>qr(false);
   $('verify101').onclick=()=>navigate99('verify').catch(e=>tell(e.message));
-  keyPanel(false);
+  if(r.key)keyPanel(false);else $('brief101').hidden=true;
+  if(r.card?.status!=='active')$('show101').disabled=true;
  }
  function keyPanel(open){
   if(!active()||!$('brief101'))return;
@@ -527,7 +529,7 @@ async function renderCredential100(){
    action101('remove101','Прибрати фото','','return101')+'</div></div>'+
    '<label class="field">Дата народження<input id="dob101" type="date" min="1900-01-01" value="'+E(r.birth_date||'')+'"></label>'+
    action101('clear101','Прибрати дату','','return101')+
-   '<p class="hint101">Фото й дата необов’язкові. Вони зберігаються в профілі ОСУО й не передаються під час перевірки QR. Роль, заклад та підтверджена пошта беруться з облікового запису.</p>'+
+   '<p class="hint101">Після зміни або видалення фото посвідчення треба видати повторно. Фото й дата необов’язкові. Вони зберігаються в профілі ОСУО й не передаються під час перевірки QR. Роль, заклад та підтверджена пошта беруться з облікового запису.</p>'+
    '<button class="a101 solid101" type="submit" id="save101">Зберегти зміни</button></form>');
   const form=$('form101'),input=$('pick101'),save=$('save101'),remove=$('remove101');
   let selected=null,drop=false,job=0;
@@ -586,7 +588,7 @@ async function renderCredential100(){
 async function renderCustomModules100(){
  const rows=await api('custom-modules');
  frame(header('Власні модулі','Налаштовані форми та реєстри')+(user.role==='head'?btn('Створити модуль','custom-new100'):'')+
- '<div class="grid custom-grid100">'+rows.map(m=>'<article class="panel custom-module100"><div class="custom-symbol100">'+icon('grid')+'</div><h2>'+E(m.title)+'</h2><p>'+E(m.description)+'</p>'+(m.archived?'<span class="tag">В архіві</span>':'')+'<small>'+m.fields.length+' полів</small>'+btn('Відкрити записи','custom-open100:'+m.id,'secondary')+(user.role==='head'?(m.archived?'':btn('Налаштувати','custom-edit100:'+m.id,'secondary'))+btn(m.archived?'Відновити':'Архівувати','custom-archive100:'+m.id+':'+m.revision+':'+Number(!m.archived),'secondary'):'')+'</article>').join('')+'</div>'+(!rows.length?'<div class="empty">Власних модулів поки немає.</div>':''));
+ '<div class="grid custom-grid100">'+rows.map(m=>'<article class="panel custom-module100"><div class="custom-symbol100">'+icon(m.ui?.icon||'grid')+'</div><h2>'+E(m.title)+'</h2><p>'+E(m.description)+'</p>'+(m.archived?'<span class="tag">В архіві</span>':'')+'<small>'+m.fields.length+' полів</small>'+btn('Відкрити записи','custom-open100:'+m.id,'secondary')+(user.role==='head'?(m.archived?'':btn('Налаштувати','custom-edit100:'+m.id,'secondary')+btn('Дії й маршрут','rule110:'+m.id,'secondary'))+btn(m.archived?'Відновити':'Архівувати','custom-archive100:'+m.id+':'+m.revision+':'+Number(!m.archived),'secondary'):'')+'</article>').join('')+'</div>'+(!rows.length?'<div class="empty">Власних модулів поки немає.</div>':''));
 }
 function customRoleChecks100(name,selected){return '<div class="role-checks100">'+roles100.map(r=>'<label><input type="checkbox" name="'+name+'" value="'+r+'" '+(selected.includes(r)?'checked':'')+'> '+E(roleLabel(r))+'</label>').join('')+'</div>';}
 async function renderCustomEditor100(){
@@ -623,9 +625,9 @@ function customInput100(f){const name=E(f.key),req=f.required?' required':'',lab
  return '<label class="field">'+label+input+'</label>';
 }
 async function renderCustomRecords100(){
- const mid=page.split(':')[1],r=await api('custom-modules/'+mid+'/records?offset='+customOffset100);customData100=r;
- frame(header(r.module.title,r.module.description)+btn('До модулів','customModules','secondary')+
- (r.can_create?'<details class="panel"><summary>+ Новий запис</summary>'+form('custom-record100',r.module.fields.map(customInput100).join(''),'Зберегти запис')+'</details>':'')+
+ const mid=page.split(':')[1],r=await api('custom-modules/'+mid+'/records?offset='+customOffset100);customData100=r;const ui=r.module.ui||{};
+ frame(header(r.module.title,r.module.description)+(ui.extra?btn(ui.extra,ui.action,'secondary'):'')+btn('До модулів','customModules','secondary')+
+ (r.can_create?'<details class="panel"><summary>+ Новий запис</summary>'+form('custom-record100',r.module.fields.map(customInput100).join(''),ui.button||'Зберегти запис')+'</details>':'')+
  '<h2>Записи</h2>'+r.records.map(rec=>'<div class="panel">'+r.module.fields.map(f=>kv(f.label,rec.values[f.key])).join('')+kv('Створено (UTC)',rec.created_at)+(rec.school_id&&user.role==='head'?kv('Заклад',rec.school_id):'')+(rec.archived?'<span class="tag">Архівний запис</span>':'')+(user.role==='head'?btn(rec.archived?'Відновити запис':'Архівувати запис','custom-recordarchive100:'+rec.id+':'+Number(!rec.archived),'secondary'):'')+'</div>').join('')+
  (!r.records.length?'<div class="empty">Записів немає</div>':'')+(customOffset100>0?btn('← Попередня','custom-prev100','secondary'):'')+(r.more?btn('Наступна →','custom-next100','secondary'):''));
 }
@@ -656,9 +658,313 @@ async function submit100(kind,d){
 }
 
 
+
+// ОСУО 110
+const hubNames={routes:['Погодження','check'],mail:['Пошта','mail'],passport:['Паспорт закладу','school'],alerts:['Сповіщення','bell'],analytics:['Звіти й контроль','chart110'],registry:['Реєстр посвідчень','user'],security:['Безпека','shield101'],console:['Керування ОСУО','sliders110']};
+paths.chart110='<path d="M3 3v18h18M8 16v-4m5 4V6m5 10V9"/>';
+paths.sliders110='<path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>';
+Object.assign(modules,hubNames);Object.keys(hubNames).forEach(k=>active.add(k));
+let hub110=null,locked110=false;
+const boss110=()=>user?.role==='head',director110=()=>user?.role==='director';
+const on110=k=>!hub110?.config.off.includes(k);
+const name110=k=>modules[k]?.[0]||k;
+const allowed110=()=> (hub110?.config.order||Object.keys(hubNames)).filter(k=>Object.hasOwn(hubNames,k)&&on110(k)&&(
+ ['security','alerts'].includes(k)||boss110()||k==='routes'&&user?.role!=='applicant'||k==='passport'&&(director110()||allowed('schools.view'))||director110()&&['mail','analytics'].includes(k)));
+const dateTime110=d=>d?new Date(typeof d==='number'?d*1000:d).toLocaleString('uk-UA',{dateStyle:'short',timeStyle:'short'}):'—';
+const hapi=(p,b)=>api('hub/'+p,b);
+const badge110=k=>{const n=k==='alerts'?hub110?.unread:k==='mail'?hub110?.letters:0;return n?`<span class="count110">${n}</span>`:''};
+const option110=(v,l,cur)=>`<option value="${E(v)}" ${String(v)===String(cur)?'selected':''}>${E(l)}</option>`;
+const select110=(k,label,opts,cur)=>`<label class="field">${E(label)}<select name="${E(k)}">${opts.map(([v,l])=>option110(v,l,cur)).join('')}</select></label>`;
+const input110=(k,l,v='',type='text',more='')=>`<label class="field">${E(l)}<input name="${E(k)}" type="${type}" value="${E(v)}" ${more}></label>`;
+const check110=(k,l,checked=false)=>`<label class="switch110"><input name="${E(k)}" type="checkbox" ${checked?'checked':''}>${E(l)}</label>`;
+const empty110=l=>`<p class="empty">${E(l)}</p>`;
+const panel110=(t,b)=>`<section class="panel block110"><h2>${E(t)}</h2>${b}</section>`;
+const nav110=(k,t,i,detail='')=>`<button type="button" class="jump110" data-go="${E(k)}"><i>${icon(i)}</i><span>${E(t)}${detail?`<small>${E(detail)}</small>`:''}</span>${badge110(k)}${icon('arrow')}</button>`;
+const noCustom110=k=>k==='customModules'?on110('custom'):on110(k);
+const cardLabels110={active:'Чинне',pending:'Очікує видачі',suspended:'Призупинено',expired:'Строк дії минув',revoked:'Відкликано'};
+const status110=c=>`<span class="pill110 ${c?.status==='active'?'green110':''}">${E(cardLabels110[c?.status]||'Очікує видачі')}</span>`;
+function wallet110(r){
+ const c=r.card||{};
+ return `<section class="cardstatus110">${status110(c)} ${c.until?'до '+E(briefDate101(c.until)):''}
+ ${c.submitted?'<p>Фото очікує погодження голови.</p>':r.photo&&!c.photo_approved&&c.status!=='revoked'?'<p>Щоб погодити фото, дозволь голові переглянути його.</p>'+btn('Подати фото на погодження','submitPhoto110','secondary'):''}
+ ${on110('registry')?btn('Історія перевірок','card110:'+user.telegram_id,'secondary'):''}</section>`;
+}
+function loginPin110(){
+ frame(header('Введіть PIN','Захист сеансу ОСУО')+form('unlock110',pinField110('pin','6 цифр'),'Увійти')+btn('Повторний вхід','reset110','secondary'));
+}
+const pinField110=(name,label)=>input110(name,label,'','password','required pattern="[0-9]{6}" minlength="6" maxlength="6" inputmode="numeric" autocomplete="off"');
+function reset110(){hub110=null;docs=[];schools=[];locked110=false;mode='work';delete document.documentElement.dataset.color110;}
+async function dash110(){
+ const expected=page;
+ try{hub110=await hapi('home')}catch(e){tell('Новий кабінет недоступний. '+e.message);return false}
+ if(expected!==page)return true;
+ grants=hub110.grants;const c=hub110.config;document.documentElement.dataset.color110=c.theme;
+ const services=page==='services';
+ const tools=allowed110(),office=boss110()?(services?[...new Set([...work,...admin])]:mode==='work'?work:admin):director110()?schoolPages:user.role==='applicant'?applicantPages:deputyPages();
+ const tab=boss110()&&!services?`<div class="switcher110">${btn('Робота','work',mode==='work'?'primary':'secondary')}${btn('Керування','admin',mode==='admin'?'primary':'secondary')}</div>`:'';
+
+ const pins=hub110.pins.map(m=>nav110('custom-open100:'+m.id,m.title,m.icon)).join('');
+ const quick=c.order.map(k=>k==='custom'?pins:tools.includes(k)?nav110(k,name110(k),modules[k][1]):'').join('');
+ const banner=c.end>hub110.time?`<div class="notice">${c.start<=hub110.time?'Зміни призупинено до '+dateTime110(c.end):'Технічні роботи з '+dateTime110(c.start)+' до '+dateTime110(c.end)}. ${E(c.message)}</div>`:'';
+ const hero=`<section class="welcome110"><div><small>${E(roleLabel(user.role))}</small><h1>${E(user.name)}</h1><div>${E(hub110.school?.name||'Онлайн-система управління освітою')}</div></div>
+ ${tools.includes('alerts')?`<button class="bell110" data-go="alerts" aria-label="Сповіщення">${icon('bell')}${badge110('alerts')}</button>`:''}
+ <div class="actions110">${credentialAllowed100()?btn('Посвідчення','credential'):''}${boss110()?btn('Пошук','search','secondary'):director110()&&on110('applications')?btn('Подати заяву','applications','secondary'):''}</div></section>`;
+ const rank=k=>c.order.includes(k)?c.order.indexOf(k):100;
+ const items=[...office].filter(noCustom110).filter(k=>k!=='credential'||services).sort((a,b)=>rank(a)-rank(b));
+ frame(banner+(services?header('Усі сервіси','Доступні для вашої ролі')+input110('find110','Пошук сервісу','','search','id="find110" placeholder="Назва розділу"'):hero)+tab+
+ `<section id="menu110"><div class="quick110">${quick}</div><h2 class="sect110">${boss110()&&mode==='admin'&&!services?'Адміністрування':'Розділи'}</h2><div class="grid">${items.map(tile).join('')}</div></section>`);
+ if($('find110'))$('find110').oninput=e=>document.querySelectorAll('#menu110 button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()));
+ return true
+}
+async function registry110(){
+ const items=await hapi('registry');
+ frame(header('Реєстр посвідчень','Видача, погодження фото та контроль строків')+input110('filter','Знайти за ім’ям, школою або номером','','search','id="people110"')+
+ `<div id="peopleList110">${items.map(p=>panel110(p.name,status110(p)+' '+E(p.submitted?'Фото на погодженні':'')+kv('Посада',roleLabel(p.role))+kv('Заклад',p.school||'ОСУО')+kv('Номер',p.registration||'Ще не призначений')+btn('Відкрити','card110:'+p.uid,'secondary'))).join('')}</div>`);
+ $('people110').oninput=e=>document.querySelectorAll('#peopleList110 section').forEach(s=>s.hidden=!s.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()))
+}
+async function cardDetail110(uid){
+ const c=await hapi('card/'+uid);
+ const near=new Date();near.setFullYear(near.getFullYear()+1);
+ const expire=near.toISOString().slice(0,10);
+ const act=(a,t)=>btn(t,'issue110:'+uid+':'+c.version+':'+a,'secondary');
+ const actions=c.status==='revoked'?act('renew','Перевипустити з новим номером'):
+ form('issue110:'+uid+':'+c.version,input110('until','Чинне до',c.until>expire?c.until:expire,'date','required'),c.photo?'Погодити фото й видати':c.status==='active'?'Змінити строк':'Видати посвідчення')+
+ `<div class="actions110">${c.submitted?act('reject','Відхилити фото'):''}${c.status==='active'?act('suspend','Призупинити'):''}${act('revoke','Відкликати')}</div>`;
+ frame(header(c.name,c.role)+panel110(c.registration||'Очікує номера',status110(c)+kv('Заклад',c.school||'ОСУО')+kv('Чинне до',c.until)+
+ (c.photo?`<img class="portrait110" src="data:image/jpeg;base64,${c.photo}" alt="Фото для погодження">`:c.photo_approved?'Фото погоджено':''))+(boss110()?actions:'')+
+ panel110('Успішні перевірки QR',c.history.map(t=>kv('Перевірено',dateTime110(t))).join('')||'Перевірок ще немає')+btn('Назад',boss110()?'registry':'credential','secondary'))
+}
+async function alerts110(){
+ const r=await hapi('alerts');
+ frame(header('Сповіщення','У Telegram надходять короткі повідомлення без вмісту документів.')+
+ form('prefs110',check110('telegram','Сповіщати через Telegram',r.telegram),'Зберегти')+btn('Позначити всі прочитаними','read110:all','secondary')+
+ (r.items.map(n=>`<div class="${n.state==='new'?'unread110':'seen110'}">${nav110('read110:'+n.id+':'+n.page,n.title,'bell',dateTime110(n.created))}</div>`).join('')||empty110('Нових повідомлень немає')))
+}
+async function security110(){
+ const r=await hapi('security');
+ frame(header('Центр безпеки','Вхід через Telegram · сеанс на одну годину')+
+ panel110('Активні сеанси',r.sessions.map(x=>kv(x.device+(x.current?' · цей пристрій':x.locked?' · очікує PIN':''),'до '+dateTime110(x.expires))).join('')+btn('Завершити інші сеанси','end110','secondary'))+
+ form('pin110','<h2>PIN під час входу</h2><p>Запам’ятайте код. Відновлення можливе тільки через адміністратора бази даних.</p>'+(r.pin?pinField110('current','Поточний PIN'):'')+pinField110('new','Новий PIN із 6 цифр')+pinField110('repeat','Повторіть код'),r.pin?'Змінити PIN':'Увімкнути PIN')+
+ (r.pin?form('unpin110',pinField110('current','Поточний PIN'),'Вимкнути PIN'):'')+
+ panel110('Історія входів',r.history.map(x=>kv(x.device+(x.locked?' · PIN не введено':''),dateTime110(x.at))).join('')||'Входів ще немає'))
+}
+function pages110(prefix,off,more){
+ return `<div class="actions110">${off?btn('Назад',prefix+Math.max(0,off-30),'secondary'):''}${more?btn('Далі',prefix+(off+30),'secondary'):''}</div>`
+}
+async function mail110(box='in',off=0){
+ const r=await hapi('mail?box='+box+'&offset='+off);
+ frame(header('Пошта','Внутрішнє листування між школами й головою')+btn('Написати лист','compose110')+`<div class="switcher110">${[['in','Вхідні'],['out','Надіслані'],['draft','Чернетки']].map(([k,t])=>btn(t,'mail:'+k,k===box?'primary':'secondary')).join('')}</div>`+
+ (r.items.map(m=>`<div class="${m.unread?'unread110':''}">${nav110(box==='draft'?'compose110:'+m.id:'letter110:'+box+':'+m.id,m.title||'Без теми','mail',m.by+' · '+dateTime110(m.at))}</div>`).join('')||empty110('Папка порожня'))+pages110('mail:'+box+':',off,r.more))
+}
+async function compose110(id){
+ const r=await hapi('compose'),m=id?await hapi('mail/draft/'+id,{}):{};
+ const recipients=[['','Виберіть одержувача'],...(boss110()?[['all','Усі школи з активним директором']]:[]),...r.recipients.map(p=>[p.uid,(p.school?p.school+' · ':'')+p.name])];
+ frame(header(id?'Чернетка':'Новий лист')+form('letter110:'+ (id||'')+':'+(m.revision||0),
+ select110('to','Кому',recipients,m.to||(director110()?r.recipients[0]?.uid:''))+input110('title','Тема',m.title,'text','maxlength="150"')+
+ `<label class="field">Текст листа<textarea name="text" rows="6" maxlength="8000">${E(m.text)}</textarea></label>`+
+ select110('attachment','Документ школи',[])+`<p class="fineprint">Права доступу до файла в Google Drive залишаються без змін. Для розсилки всім школам вкладення недоступні.</p><button type="submit" class="secondary full" value="draft">Зберегти чернетку</button>`,'Надіслати')+btn('До пошти','mail','secondary'));
+ const f=document.querySelector('form[data-form^="letter110"]');
+ const update=()=>{let sid=director110()?hub110?.school?.id:r.recipients.find(p=>p.uid===f.elements.to.value)?.school_id;
+ f.elements.attachment.innerHTML=option110('','Без вкладення','')+r.docs.filter(d=>d.school_id===sid).map(d=>option110(d.id,d.title,m.attachment)).join('')};
+ update();f.elements.to.onchange=update
+}
+async function letter110(box,id){
+ const m=await hapi('mail/'+box+'/'+id,{});
+ frame(header(m.title,dateTime110(m.created))+panel110(m.sender,kv('Кому',m.dest)+`<p class="text110">${E(m.text)}</p>`+
+ (m.attachment&&/^https:\/\/(docs|drive)\.google\.com\//.test(m.attachment.url)?`<a href="${E(m.attachment.url)}" target="_blank" rel="noopener noreferrer">${E(m.attachment.title)} ↗</a>`:'')+
+ (m.route?btn('Завантажити PDF-копію','copy110:'+m.route):''))+
+ (box==='out'?panel110('Підтвердження прочитання',m.receipts.map(r=>kv(r.name,r.read?dateTime110(r.read):'Не прочитано')).join('')):'')+btn('До пошти','mail:'+box,'secondary'))
+}
+
+
+async function schoolImage110(file,remove){
+ if(remove)return '';
+ if(!file?.size)return null;
+ if(file.size>15000000)throw Error('До 15 МБ');
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  const c=document.createElement('canvas'),k=Math.min(1,1100/Math.max(img.width,img.height));
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.84).split(',')[1]
+ }finally{URL.revokeObjectURL(url)}
+}
+async function passport110(sid){
+ if(!sid){
+  const choices=await hapi('schools');
+  if(choices.length!==1){frame(header('Паспорти закладів')+(choices.map(s=>nav110('passport:'+s.id,s.name,'school',s.id)).join('')||empty110('Немає зареєстрованих шкіл')));return}
+  sid=choices[0].id
+ }
+ const r=await hapi('school/'+encodeURIComponent(sid)),s=r.school,x=r.profile;
+ const pic=(k,alt)=>x[k]?`<img class="${k}110" src="data:image/jpeg;base64,${x[k]}" alt="${alt}">`:'';
+ const edit=`<details class="block110"><summary>Редагувати паспорт</summary>${form('school110:'+sid+':'+(x.rev||0),
+ input110('pupils','Кількість учнів',x.pupils,'number','required min="0"')+input110('staff','Кількість працівників',x.staff,'number','required min="0"')+`<label class="field">Адміністрація<textarea name="team" maxlength="1500">${E(x.team)}</textarea></label>`+
+ ['photo','logo'].map(k=>input110(k,k==='photo'?'Фото школи':'Логотип','','file','accept="image/jpeg,image/png,image/webp"')+(x[k]?check110('remove_'+k,'Видалити це зображення'):'')).join('')+
+ (boss110()?check110('published','Відкрити назву, реєстраційний номер і статус за публічним QR',!!r.url):''),'Зберегти паспорт')}</details>`;
+ frame(header('Паспорт закладу',s.id)+panel110(s.short_name,pic('photo','Фото закладу')+pic('logo','Логотип')+'<h2>'+E(s.name)+'</h2>'+kv('Статус',s.status)+kv('Директор',r.director)+kv('Адміністрація',x.team)+kv('Учнів',String(x.pupils??'—'))+kv('Працівників',String(x.staff??'—')))+
+ (r.edit?edit:'')+panel110('Ліцензії',r.licenses.map(l=>kv(l.id,l.label+(l.expires_on?' · '+l.expires_on:''))).join('')||'Немає доступних ліцензій')+
+ panel110('Перевірки',r.checks.map(t=>kv(t.title,({planned:'Заплановано',in_progress:'Виконується',completed:'Завершено',cancelled:'Скасовано',postponed:'Перенесено'})[t.state]||t.state)).join('')||'Немає записів')+
+ panel110('Останні документи',r.docs.map(t=>boss110()?nav110('doc:'+t.id,t.title,'file',t.number):kv(t.number,t.title)).join('')||'Немає документів')+
+ (r.url?panel110('Публічна сторінка ОСУО',`<img class="qr110" alt="QR сторінки закладу" src="data:image/png;base64,${r.qr}"><a href="${E(r.url)}" target="_blank" rel="noopener noreferrer">Відкрити сторінку ↗</a>`):'')+btn('До закладів','passport','secondary'))
+}
+async function publicSchool110(code){
+ const s=await api('public/school/'+code);
+ frame(header('Заклад освіти','Публічна сторінка внутрішнього реєстру ОСУО')+panel110(s.name,kv('Коротка назва',s.short_name)+kv('Номер ОСУО',s.id)+kv('Статус',s.status))+internalNote100())
+}
+let report110;
+async function analytics110(period){
+ period=period||new Date().toISOString().slice(0,7);
+ const r=await hapi('analytics?period='+encodeURIComponent(period));report110=r;
+ const bins={},annual=period.length===4,N=annual?12:new Date(Number(period.slice(0,4)),Number(period.slice(-2)),0).getDate();
+ for(let i=1;i<=N;i++)bins[period+'-'+String(i).padStart(2,'0')]=0;
+ for(const d of r.docs)bins[d.bucket]+=Number(d.n);
+ const top=Math.max(1,...Object.values(bins)),total=Object.values(bins).reduce((a,b)=>a+b,0);
+ const graph=`<div class="graph110">${Object.entries(bins).map(([k,n])=>`<div title="${k} · ${n}"><small>${n||''}</small><i style="height:${Math.max(2,115*n/top)}px"></i><small>${k.slice(-2)}</small></div>`).join('')}</div>`;
+ const orders=r.docs.filter(d=>d.kind==='order').reduce((a,b)=>a+Number(b.n),0);
+ frame(header('Звіти й контроль',r.school?.name||'Усі заклади')+
+ form('report110',select110('kind','Період',[['month','Місяць'],['year','Рік']],annual?'year':'month')+input110('period','Місяць і рік',annual?period+'-01':period,'month','required'),'Показати')+
+ panel110('Документи · '+period,kv('Створено',String(total))+kv('З них наказів',String(orders))+(r.active==null?'':kv('Користувачів, які увійшли',String(r.active)))+graph+'<p class="fineprint">За датою створення в UTC. Історія входів за останні 90 днів від моменту оновлення.</p>')+
+ panel110('Контроль виконання',kv('Прострочено',String(r.tasks.filter(t=>t.late).length))+r.tasks.map(t=>kv(t.title+(t.document_id?' · '+t.document_id:''),t.label+(t.late?' · Прострочено':'')+(t.due_on?' · '+t.due_on:''))).join('')+btn('Доручення','tasks','secondary')+btn('Вхідні накази','incoming','secondary'))+
+ btn('Завантажити CSV','csv110')+btn('Друк / PDF','print110','secondary'))
+}
+function save110(data,type,file){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function csv110(){
+ const r=report110;
+ const rows=[['Період','Тип','Кількість'],...r.docs.map(d=>[d.bucket,d.kind,d.n]),['Активні користувачі',r.active??'—'],[],['Назва','ID','Статус','Строк','Прострочено'],...r.tasks.map(t=>[t.title,t.id,t.label,t.due_on,t.late?'Так':'Ні'])];
+ save110('\ufeff'+rows.map(row=>row.map(v=>'"'+(/^\s*[=+\-@]/.test(String(v))?"'":'')+String(v??'').replaceAll('"','""')+'"').join(';')).join('\r\n'),'text/csv;charset=utf-8','OSUO-'+r.period+'.csv')
+}
+function local110(ts){
+ if(!ts)return '';
+ const d=new Date(ts*1000);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
+}
+async function console110(){
+ const r=await hapi('console'),c=r.config;
+ const line=k=>`<div data-row110="${k}">${['console','security'].includes(k)?'<b>'+E(name110(k))+'</b>':check110('on_'+k,name110(k==='custom'?'customModules':k),!c.off.includes(k))}<button type="button" data-move="-1" aria-label="Вище">↑</button><button type="button" data-move="1" aria-label="Нижче">↓</button></div>`;
+ frame(header('Керування ОСУО','Налаштування для всіх закладів')+
+ form('config110:'+c.rev,select110('theme','Кольори',[['sky','Небо'],['mint','М’ята'],['lilac','Бузок']],c.theme)+'<h2>Доступ і порядок</h2><div id="order110">'+c.order.map(line).join('')+'</div><h2>Технічні роботи</h2><p>Блокуються робочі зміни. Перегляд і керування залишаються доступними. Час вашого пристрою.</p>'+
+ input110('start','Початок',local110(c.start),'datetime-local')+input110('end','Завершення',local110(c.end),'datetime-local')+input110('message','Повідомлення',c.message)+check110('clear','Скасувати розклад'),'Застосувати')+
+ panel110('Стан сервера',kv('База даних',r.db)+kv('Фонове завдання',dateTime110(r.worker))+kv('У черзі Telegram',String(r.queue))+['telegram','mco','google'].map(k=>kv(k.toUpperCase(),r[k]?'Є налаштування':'Немає налаштувань')).join('')+'<p class="fineprint">Наявність параметрів не гарантує з’єднання.</p>')+
+ panel110('Останні помилки інтеграцій',r.errors.map(e=>kv(e.service+' · HTTP '+e.status,dateTime110(e.created))).join('')||'Помилок не зафіксовано'));
+ $('order110').onclick=e=>{const b=e.target.closest('[data-move]');if(!b)return;const row=b.parentNode;if(b.dataset.move==='-1')row.previousElementSibling?.before(row);else row.nextElementSibling?.after(row)}
+}
+let mapping110=[];
+async function rule110(mid){
+ const r=await hapi('rule/'+mid),x=r.rule||{};
+ frame(header('Конструктор маршруту','Автоматизація для нових записів директорів. Кожен підпис підтверджує його власник у МЦО.')+
+ form('rule110:'+mid+':'+(x.rev||0),(mid!=='applications'?select110('icon','Піктограма',['file','check','grid','school','user','bell','mail','edit','alert'].map((v,i)=>[v,['Документ','Відмітка','Сітка','Школа','Людина','Дзвінок','Пошта','Олівець','Увага'][i]]),x.icon)+
+ check110('home','Показувати на головній',x.home??true)+input110('button','Назва кнопки подання',x.button||'Подати заяву','text','required maxlength="42"')+input110('extra','Додаткова кнопка (необов’язково)',x.extra,'text','maxlength="42"')+select110('action','Дія кнопки',['routes','passport','mail','credential','alerts'].map(k=>[k,name110(k)]),x.action):'')+
+ check110('active','Створювати маршрут погодження',x.active)+select110('review','Попереднє погодження',[['','Одразу голові'],...r.people.map(p=>[p.uid,p.name+' · '+roleLabel(p.role)])],x.review)+
+ select110('template','PDF-шаблон',[['','Виберіть шаблон'],...r.templates.map(t=>[t.id,t.title])],x.template)+'<section id="map110"></section>'+
+ select110('sign','Хто підписує',[['head','Голова ОСУО'],['director','Директор закладу'],['both','Голова і директор']],x.sign)+'<p>Для двох підписів виберіть у шаблоні поля QR №1 для голови та №2 для директора. Погоджувачу потрібен доступ до модуля. Він бачитиме дані заяв за цим маршрутом.</p>','Зберегти правило')+
+ btn('До погоджень','routes','secondary'));
+ const sel=document.querySelector('select[name=template]');
+ const update=()=>{mapping110=r.templates.find(t=>t.id===sel.value)?.fields||[];$('map110').innerHTML=mapping110.map((k,i)=>select110('map'+i,'Поле PDF «'+k+'»',[['','Оберіть значення'],...Object.entries(r.sources)],x.mapping?.[k])).join('')};
+ sel.onchange=update;update()
+}
+const phase110={review:'Попереднє погодження',head:'Рішення голови',building:'Формування PDF',failed:'Повторіть створення PDF',draft:'PDF готовий до перегляду',signing:'Підписання в МЦО',done:'Копію доставлено',rejected:'Відхилено'};
+async function routes110(off=0){
+ const r=await hapi('routes?offset='+off);
+ const row=x=>{
+  const can=x.can_review||boss110()&&['head','failed','building'].includes(x.state);
+  const work=boss110()&&x.doc&&x.state!=='done';
+  return panel110(x.title,`<span class="pill110 ${x.state==='done'?'green110':''}">${E(phase110[x.state])}</span>`+kv('Заява',x.number)+kv('Від',x.author+' · '+x.school)+kv('Підписи',({both:'Голова та директор',head:'Голова',director:'Директор'})[x.sign])+
+  `<details><summary>Зміст заяви та поля PDF</summary>${x.values.map(([k,v])=>kv(k,v)).join('')}<h3>Дані для PDF</h3>${Object.entries(x.pdf).map(([k,v])=>kv(k,v)).join('')}</details>`+
+  (x.note?kv('Рішення',x.note):'')+(can?btn(x.can_review?'Погодити й передати голові':'Затвердити й сформувати PDF','process110:'+x.id+':approve')+btn('Відхилити','reject110:'+x.id,'secondary'):boss110()&&x.state==='review'?btn('Відхилити','reject110:'+x.id,'secondary'):'')+
+  (work?btn('Перегляд, штамп і підписи','doc:'+x.doc)+(x.state==='signing'?btn('Перевірити підписи','process110:'+x.id+':sync','secondary'):''):'')+
+  (x.state==='done'&&(boss110()||director110())?btn('Завантажити PDF-копію','copy110:'+x.id):''))
+ };
+ frame(header('Погодження','Від реєстрації до отримання копії')+ (boss110()?btn('Правило для заяв','rule110:applications','secondary')+btn('Власні модулі','customModules','secondary'):director110()?btn('Подати заяву','applications'):'')+
+ (r.items.map(row).join('')||empty110('Заяв за налаштованими маршрутами ще немає'))+pages110('routes:',off,r.more))
+}
+function linked110(x,g,missing){
+ if(!x?.route)return '';
+ return panel110('Маршрут · '+x.number,kv('Стан',phase110[x.state])+kv('ID підписантів за порядком',x.signers.join(' → '))+
+ (missing&&g.prepared&&['draft','signing'].includes(x.state)?form('send110:'+x.route,check110('confirmed','Переглянув PDF і надав усім підписантам доступ у Google Drive'),'Передати відсутні запити до МЦО'):'')+
+ btn('До погоджень','routes','secondary'))
+}
+
+
+async function render110(){
+ const [k,a,b]=page.split(':');
+ switch(k){
+  case 'home':case 'services':return dash110();
+  case 'registry':await registry110();break;
+  case 'card110':await cardDetail110(a);break;
+  case 'security':await security110();break;
+  case 'alerts':await alerts110();break;
+  case 'mail':await mail110(a,Number(b||0));break;
+  case 'compose110':await compose110(a);break;
+  case 'letter110':await letter110(a,b);break;
+  case 'passport':await passport110(a);break;
+  case 'analytics':await analytics110(a);break;
+  case 'console':await console110();break;
+  case 'routes':await routes110(Number(a||0));break;
+  case 'rule110':await rule110(a);break;
+  default:return false
+ }
+ return true
+}
+async function decision110(id,action,note='',confirmed=false){
+ tell('ОСУО опрацьовує запит…');
+ const res=await hapi('process/'+id,{action,note,confirmed});
+ if(res.id){docs=[];await navigate99('doc:'+res.id);return}
+ tell(phase110[res.state]||'Зміни збережено');await navigate99('routes')
+}
+async function click110(key){
+ const [k,a,b,c]=key.split(':');
+ switch(k){
+  case 'reset110':token='';user=null;reset110();page='home';await render();break;
+  case 'submitPhoto110':if(confirm('Дозволити голові ОСУО переглянути фото для погодження?')){await hapi('submit-photo',{});await render()}break;
+  case 'issue110':if(confirm('Підтвердити дію з посвідченням? Попередній QR перестане працювати.')){await hapi('card/'+a,{action:c,version:Number(b)});await render()}break;
+  case 'end110':if(confirm('Завершити всі інші сеанси?')){await hapi('end-others',{});await render()}break;
+  case 'read110':await hapi('read/'+a,{});await navigate99(b||'alerts');break;
+  case 'print110':window.print();break;
+  case 'csv110':csv110();break;
+  case 'reject110':{const note=prompt('Причина відхилення (від 5 символів)');if(note)await decision110(a,'reject',note);break}
+  case 'process110':if(b==='sync'||confirm('Підтвердити погодження заяви?'))await decision110(a,b);break;
+  case 'copy110':{const r=await hapi('copy/'+a);save110(Uint8Array.from(atob(r.pdf),c=>c.charCodeAt(0)),'application/pdf','OSUO-'+a+'.pdf');break}
+  default:return false
+ }
+ return true
+}
+async function submit110(key,d,e){
+ const [k,a,b]=key.split(':');
+ switch(k){
+  case 'unlock110':user=(await hapi('unlock',{pin:d.pin})).user;locked110=false;page='home';await render();void autoSync();return true;
+  case 'pin110':case 'unpin110':
+   if(k==='pin110'&&d.new!==d.repeat)throw Error('PIN не збігається');
+   await hapi('pin',{new:d.new||'',current:d.current||''});break;
+  case 'issue110':await hapi('card/'+a,{action:'issue',until:d.until,version:Number(b)});break;
+  case 'prefs110':await hapi('preferences',{telegram:!!d.telegram});break;
+  case 'report110':await navigate99('analytics:'+(d.kind==='year'?d.period.slice(0,4):d.period));return true;
+  case 'letter110':{
+   const send=e.submitter?.value!=='draft';
+   if(send&&d.to==='all'&&!confirm('Надіслати всім активним директорам?'))return true;
+   const r=await hapi('mail',{...d,send,draft:a,revision:Number(b)});tell(send?'Надіслано адресатам · '+r.count:'Чернетку збережено');await navigate99('mail:'+(send?'out':'draft'));return true
+  }
+  case 'school110':await hapi('school/'+encodeURIComponent(a),{pupils:Number(d.pupils),staff:Number(d.staff),rev:Number(b),team:d.team,published:!!d.published,photo:await schoolImage110(d.photo,d.remove_photo),logo:await schoolImage110(d.logo,d.remove_logo)});break;
+  case 'config110':{
+   const order=Array.from(document.querySelectorAll('[data-row110]'),el=>el.dataset.row110);
+   const stamp=v=>d.clear||!v?0:Math.floor(new Date(v).getTime()/1000);
+   await hapi('config',{theme:d.theme,order,off:order.filter(x=>!['console','security'].includes(x)&&!d['on_'+x]),rev:Number(a),start:stamp(d.start),end:stamp(d.end),message:d.message});
+   await navigate99('home');return true
+  }
+  case 'rule110':await hapi('rule/'+a,{rev:Number(b),icon:d.icon||'file',button:d.button||'Подати заяву',extra:d.extra||'',action:d.action||'routes',home:!!d.home,active:!!d.active,template:d.template,review:d.review,sign:d.sign,mapping:Object.fromEntries(mapping110.map((k,i)=>[k,d['map'+i]]))});break;
+  case 'send110':if(!d.confirmed)throw Error('Спочатку підтвердьте доступ до PDF');await decision110(a,'send','',true);return true;
+  default:return false
+ }
+ tell('Зміни збережено');await render();return true
+}
+
+
 async function boot991(){
  const boot=document.getElementById('main');
  try{
+  const sch=location.hash.match(/^#school=([a-f0-9]{32})$/);
+  if(sch){document.documentElement.dataset.osuoReady='true';frame(header('Перевірка закладу'));try{await publicSchool110(sch[1])}catch(e){frame(header('Сторінка недоступна',e.message))}return}
   const deep=location.hash.match(/^#credential=([A-Za-z0-9_-]{43})$/);if(deep){page='verify';history.replaceState(null,'',location.pathname+location.search);}
   await render();
   document.documentElement.dataset.osuoReady='true';
